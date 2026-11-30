@@ -1,0 +1,12 @@
+FROM php:8.5-fpm-alpine
+
+# Bibliothèques d'exécution conservées ; en-têtes et outils de compilation supprimés après la build.
+RUN apk add --no-cache icu-libs libzip \
+ && apk add --no-cache --virtual .build-deps $PHPIZE_DEPS icu-dev libzip-dev \
+ && docker-php-ext-install -j"$(nproc)" pdo_mysql intl zip pcntl \
+ && apk del .build-deps
+
+# Opcache est intégré à PHP 8.5 : aucune extension à installer.
+COPY --from=composer:2 /usr/bin/composer /usr/bin/composer
+
+WORKDIR /var/www/app
