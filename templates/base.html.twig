@@ -24,6 +24,9 @@
             <nav>
                 <a href="{{ path('app_home') }}">Covoiturage régional</a>
                 {% if app.user %}
+                    {% if is_granted('ROLE_ADMIN') %}
+                        <a href="{{ path('admin') }}">Back-office</a>
+                    {% endif %}
                     {% if is_granted('IS_DRIVER') %}
                         <span>Conducteur</span>
                         <a href="{{ path('app_vehicle_new') }}">Ajouter un véhicule</a>

@@ -49,9 +49,10 @@ security:
             # switch_user: true
 
     # Note: Only the *first* matching rule is applied
+    # Les règles d'accès sont portées par #[IsGranted] sur les contrôleurs (voir docs/DECISIONS.md).
+    # Le back-office a en plus cette barrière centrale (US-04).
     access_control:
-        # - { path: ^/admin, roles: ROLE_ADMIN }
-        # - { path: ^/profile, roles: ROLE_USER }
+        - { path: ^/admin, roles: ROLE_ADMIN }
 
 when@test:
     security:
