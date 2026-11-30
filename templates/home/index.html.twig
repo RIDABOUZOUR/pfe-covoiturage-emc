@@ -6,9 +6,6 @@
     {% if app.user %}
         <p>Connecté en tant que <strong>{{ app.user.fullName }}</strong>.</p>
     {% else %}
-        <p>
-            <a href="{{ path('app_register') }}">Créer un compte</a>
-            ou <a href="{{ path('app_login') }}">se connecter</a>.
-        </p>
+        <p>Trouvez un trajet entre les villes de la région, ou proposez le vôtre.</p>
     {% endif %}
 {% endblock %}

@@ -26,6 +26,19 @@ security:
                 check_path: app_login
                 default_target_path: app_home
                 enable_csrf: true
+            # « Rester connecté » (US-02) : seulement si la case _remember_me est cochée.
+            remember_me:
+                secret: '%kernel.secret%'
+                lifetime: 2592000 # 30 jours
+                # Le cookie est signé avec le hash du mot de passe : en changer invalide les cookies existants.
+                signature_properties: [password]
+            logout:
+                path: /deconnexion
+                target: app_home
+                enable_csrf: true
+            # Au plus 5 échecs par minute pour un même email et une même IP.
+            login_throttling:
+                max_attempts: 5
 
             # Activate different ways to authenticate:
             # https://symfony.com/doc/current/security.html#the-firewall
