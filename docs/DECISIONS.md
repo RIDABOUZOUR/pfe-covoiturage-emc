@@ -111,3 +111,51 @@ Les plus récentes en bas.
 ### Places passagers garanties aussi par la base
 - **Décision** : en plus de la validation du formulaire, un CHECK MySQL `chk_vehicle_seats` impose `seats BETWEEN 1 AND 8`.
 - **Pourquoi** : c'est le même principe que le CHECK `seats_booked <= capacity` prévu pour les tronçons. La base refuse une donnée incohérente, même si l'application est contournée (back-office, SQL manuel).
+
+---
+
+## 2026-11-30 : ne pouvoir agir que sur ses propres données (US-04)
+
+### Socle commun livré maintenant, voters ajoutés au fil des stories
+- **Contexte** : US-04 protège des trajets, des réservations et un back-office qui n'existent pas encore.
+- **Décision** : US-04 livre le socle commun, et chaque story ajoutera le voter de la ressource qu'elle crée. Le socle comprend :
+  - l'invitation à se connecter ;
+  - la page « Accès refusé » ;
+  - le back-office réservé à l'admin ;
+  - le voter de propriété des véhicules, qui sert de modèle.
+- **Suite** :
+  - trajets : modifier et annuler (US-11, US-12) ;
+  - réservations : annuler (US-22) ;
+  - véhicules : le voter est déjà prêt et sera branché sur les routes d'US-07.
+- **Modèle** : pour chaque ressource qui a un propriétaire, on écrit :
+  - un voter `XxxVoter` ;
+  - `#[IsGranted(XxxVoter::EDIT, 'xxx')]` sur la route ;
+  - un test fonctionnel « un autre utilisateur reçoit une 403 ».
+
+### Ressource d'un autre utilisateur : 403, pas 404
+- **Décision** : agir sur le véhicule, le trajet ou la réservation d'un autre renvoie une 403, avec la page « Accès refusé » en français.
+- **Pourquoi** :
+  - c'est le comportement standard de `#[IsGranted]`, donc sans code spécifique dans chaque contrôleur ;
+  - le message est plus clair pour l'utilisateur.
+- **Limite acceptée** : une 403 confirme qu'un identifiant existe. Les trajets sont publics de toute façon.
+
+### Règles d'accès sur les contrôleurs, barrière centrale pour /admin
+- **Décision** : chaque contrôleur déclare ses règles avec `#[IsGranted]`, au plus près du code.
+- **Back-office** : `access_control` ne contient que `^/admin → ROLE_ADMIN`. C'est une seconde barrière : elle couvre aussi les routes ajoutées par EasyAdmin (`/admin/_ea_ui_kit…`).
+
+### L'administrateur ne contourne pas la propriété côté site
+- **Décision** : les voters de propriété refusent l'admin comme n'importe quel autre utilisateur.
+- **Pourquoi** :
+  - l'admin supervise et corrige depuis le back-office (US-06), un outil distinct ;
+  - les pages des conducteurs et des passagers restent personnelles ;
+  - un test le garantit.
+
+### Créer un administrateur : commande `app:user:promote`
+- **Décision** : `php bin/console app:user:promote <email>` donne `ROLE_ADMIN` à un compte existant.
+- **Pourquoi** :
+  - il n'y a pas d'inscription en tant qu'admin ;
+  - la commande servira aussi à créer le compte admin des données de démo et du guide d'installation (niveau 5).
+
+### Tests : cache applicatif vidé avant chaque test
+- **Constat** : les compteurs de `login_throttling` sont dans un cache fichier, `var/share/test/pools/app` avec Symfony 7.4. Ce cache survit d'une requête à l'autre et d'une exécution à l'autre. Les échecs de connexion d'un test bloquaient donc les connexions des tests suivants.
+- **Décision** : une extension PHPUnit (`tests/Support/ResetAppCacheExtension.php`) vide ce cache avant chaque test. La suite est vérifiée dans l'ordre normal, inverse et aléatoire.
