@@ -13,3 +13,6 @@ parameters:
         containerXmlPath: var/cache/dev/App_KernelDevDebugContainer.xml
     doctrine:
         objectManagerLoader: tests/object-manager.php
+        # Les entités éditées dans EasyAdmin (City…) partent d'un objet vide : leurs propriétés sont nullables
+        # le temps du formulaire, la validation garantit qu'aucun null n'atteint une colonne NOT NULL.
+        allowNullablePropertyForRequiredField: true
