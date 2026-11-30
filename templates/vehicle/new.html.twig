@@ -1,0 +1,21 @@
+{% extends 'base.html.twig' %}
+
+{% block title %}Ajouter un véhicule · {{ parent() }}{% endblock %}
+
+{% block body %}
+    <h1>Ajouter un véhicule</h1>
+
+    {% if not is_granted('IS_DRIVER') %}
+        <p>Enregistrez votre premier véhicule pour devenir conducteur et publier vos trajets.
+            Vous restez passager avec le même compte.</p>
+    {% endif %}
+
+    {{ form_start(form, {attr: {novalidate: 'novalidate'}}) }}
+        {{ form_row(form.brand) }}
+        {{ form_row(form.model) }}
+        {{ form_row(form.color) }}
+        {{ form_row(form.plate) }}
+        {{ form_row(form.seats) }}
+        <button type="submit">Enregistrer le véhicule</button>
+    {{ form_end(form) }}
+{% endblock %}

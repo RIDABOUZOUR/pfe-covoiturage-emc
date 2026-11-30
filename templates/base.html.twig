@@ -24,6 +24,12 @@
             <nav>
                 <a href="{{ path('app_home') }}">Covoiturage régional</a>
                 {% if app.user %}
+                    {% if is_granted('IS_DRIVER') %}
+                        <span>Conducteur</span>
+                        <a href="{{ path('app_vehicle_new') }}">Ajouter un véhicule</a>
+                    {% else %}
+                        <a href="{{ path('app_vehicle_new') }}">Devenir conducteur</a>
+                    {% endif %}
                     <span>{{ app.user.firstName }}</span>
                     <form method="post" action="{{ path('_logout_main') }}">
                         <input type="hidden" name="_csrf_token" data-controller="csrf-protection" value="{{ csrf_token('logout') }}">
@@ -36,6 +42,11 @@
             </nav>
         </header>
         <main>
+            {% for type, messages in app.flashes %}
+                {% for message in messages %}
+                    <p class="flash flash-{{ type }}" role="status">{{ message }}</p>
+                {% endfor %}
+            {% endfor %}
             {% block body %}{% endblock %}
         </main>
     </body>

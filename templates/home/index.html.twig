@@ -5,6 +5,7 @@
 
     {% if app.user %}
         <p>Connecté en tant que <strong>{{ app.user.fullName }}</strong>.</p>
+        <p>{{ is_granted('IS_DRIVER') ? 'Vous êtes passager et conducteur.' : 'Vous êtes passager.' }}</p>
     {% else %}
         <p>Trouvez un trajet entre les villes de la région, ou proposez le vôtre.</p>
     {% endif %}
