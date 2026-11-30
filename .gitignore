@@ -23,4 +23,8 @@
 /.php-cs-fixer.php
 /.php-cs-fixer.cache
 ###< friendsofphp/php-cs-fixer ###
-.env
+
+###> configuration locale ###
+# Variables d'environnement locales : copier .env.example en .env (jamais commité).
+/.env
+###< configuration locale ###
