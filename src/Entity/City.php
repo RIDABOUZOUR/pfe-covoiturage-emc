@@ -3,6 +3,7 @@
 namespace App\Entity;
 
 use App\Domain\Geography\Region;
+use App\Domain\Geography\UniqueCityName;
 use App\Repository\CityRepository;
 use Doctrine\DBAL\Types\Types;
 use Doctrine\ORM\Mapping as ORM;
@@ -16,6 +17,7 @@ use Symfony\Component\Validator\Constraints as Assert;
  */
 #[ORM\Entity(repositoryClass: CityRepository::class)]
 #[ORM\UniqueConstraint(name: 'uniq_city_slug', columns: ['slug'])]
+#[UniqueCityName]
 class City
 {
     public const MIN_LATITUDE = 20.5;
