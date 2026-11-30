@@ -24,8 +24,6 @@ final class LoginTest extends WebTestCase
     protected function setUp(): void
     {
         $this->client = static::createClient();
-        // Les compteurs de login_throttling sont dans un cache fichier : chaque test repart de zéro.
-        self::getContainer()->get('cache.rate_limiter')->clear();
         UserFactory::createOne(['email' => 'amina@example.ma', 'firstName' => 'Amina']);
     }
 
