@@ -1,0 +1,46 @@
+# Journal des décisions
+
+Décisions et hypothèses prises quand l'énoncé ou les user stories (docs/PLAN.md) laissent un point ouvert.
+Les plus récentes en bas.
+
+---
+
+## 2026-11-30 : comptes (US-01)
+
+### Téléphone : mobile marocain uniquement, enregistré au format E.164
+- **Contexte** : US-01 demande un téléphone sans en préciser le format. Le conducteur s'en sert pour joindre ses passagers (US-10).
+- **Décision** : seuls les mobiles marocains (06 et 07) sont acceptés.
+  - Saisies acceptées : `0612345678`, `+212612345678`, `00212612345678`, `+212 0612345678`, avec espaces, points ou tirets.
+  - Enregistrement en `+2126XXXXXXXX` ou `+2127XXXXXXXX`.
+- **Pourquoi** : la plateforme est régionale. Un format unique simplifie l'affichage et un futur lien `tel:`.
+- **Conséquence** : un numéro étranger ou un fixe (05) est refusé avec un message clair. À élargir si besoin.
+
+### Email : unique sans tenir compte de la casse
+- **Décision** : l'email est enregistré en minuscules, sans espaces autour. `Amina@Example.ma` et `amina@example.ma` sont donc le même compte.
+- **Pourquoi** : en pratique, les fournisseurs ignorent la casse. Cela évite deux comptes pour une même personne.
+- **Garantie** :
+  - le service vérifie l'email avant l'insertion ;
+  - l'index unique MySQL tranche si deux inscriptions arrivent en même temps ;
+  - l'erreur est alors traduite en message clair.
+
+### Nom : prénom et nom séparés
+- **Décision** : US-01 dit « mon nom », mais le compte stocke `first_name` et `last_name`, comme le modèle de données (docs/diagrams/04).
+- **Pourquoi** : on affiche le prénom seul dans les échanges, et le nom complet dans la liste des passagers.
+
+### Mot de passe : un seul champ, 8 caractères minimum
+- **Décision** : pas de champ de confirmation, conformément à l'US. Longueur de 8 à 4096 caractères, sans règle de complexité.
+- **Pourquoi** : le minimum demandé est respecté. La limite haute est celle recommandée par Symfony pour les algorithmes de hachage.
+
+### Authentification : socle posé dès US-01
+- **Décision** : US-01 doit connecter l'utilisateur juste après son inscription. Elle installe donc :
+  - le fournisseur d'utilisateurs Doctrine ;
+  - `form_login` ;
+  - une page `/connexion` minimale.
+- **Reste pour US-02** : « rester connecté », la déconnexion et la vérification du message d'erreur neutre.
+
+### Fuseau horaire : nom de zone, jamais de décalage codé en dur
+- **Constat** : le tzdata 2026.6 donne `Africa/Casablanca` à UTC+0 le 30/11/2026, et non UTC+1 comme on le suppose souvent.
+- **Décision** :
+  - les dates sont stockées en UTC ;
+  - l'affichage passe par le nom de zone `Africa/Casablanca`, jamais par un décalage fixe ;
+  - les tests qui vérifient une conversion utilisent un décalage explicite (`+01:00`), indépendant de l'heure légale.
