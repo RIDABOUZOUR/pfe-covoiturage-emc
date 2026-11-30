@@ -1,6 +1,6 @@
 # Covoiturage régional : spécifications métier
 
-Spécifications fonctionnelles de la plateforme, écrites une par une sous forme de user stories. Elles traduisent l'énoncé ([`enonce/sujet-3-covoiturage.md`](enonce/sujet-3-covoiturage.md)) et les réponses retenues aux « questions à trancher ». Les diagrammes sont dans [`diagrams/`](diagrams/), en particulier les cas d'utilisation ([`01-cas-utilisation.drawio`](diagrams/01-cas-utilisation.drawio)).
+* [ ] 
 
 ## Acteurs
 
@@ -25,6 +25,7 @@ Chaque story indique le **niveau** de l'énoncé (N1 à N4) et sa **priorité** 
 ## 1. Comptes
 
 ### US-01 : Créer un compte
+
 **En tant que** visiteur, **je veux** créer un compte avec mon email, un mot de passe, mon nom et mon téléphone, **afin de** pouvoir réserver ou publier des trajets.
 
 - L'email est unique : s'il est déjà utilisé, un message clair l'indique.
@@ -34,6 +35,7 @@ Chaque story indique le **niveau** de l'énoncé (N1 à N4) et sa **priorité** 
 *N3 · M*
 
 ### US-02 : Se connecter et se déconnecter
+
 **En tant qu'**utilisateur, **je veux** me connecter et me déconnecter, **afin d'**accéder à mon espace personnel.
 
 - En cas d'erreur, le message ne dit pas si c'est l'email ou le mot de passe qui est faux.
@@ -42,6 +44,7 @@ Chaque story indique le **niveau** de l'énoncé (N1 à N4) et sa **priorité** 
 *N3 · M*
 
 ### US-03 : Être conducteur et passager avec le même compte
+
 **En tant qu'**utilisateur, **je veux** pouvoir réserver et publier avec un seul compte, **afin de** ne pas avoir à m'inscrire deux fois.
 
 - Aucun rôle n'est choisi à l'inscription.
@@ -50,6 +53,7 @@ Chaque story indique le **niveau** de l'énoncé (N1 à N4) et sa **priorité** 
 *N3 · M*
 
 ### US-04 : Ne pouvoir agir que sur ses propres données
+
 **En tant qu'**utilisateur, **je veux** que personne d'autre ne puisse modifier mes trajets, mes véhicules ou mes réservations, **afin que** mes données soient protégées.
 
 - Un visiteur qui ouvre un espace réservé est invité à se connecter.
@@ -64,6 +68,7 @@ Chaque story indique le **niveau** de l'énoncé (N1 à N4) et sa **priorité** 
 ## 2. Back-office
 
 ### US-05 : Gérer les villes
+
 **En tant qu'**administrateur, **je veux** créer, modifier et supprimer les villes desservies (nom, région, position géographique), **afin que** les conducteurs puissent les choisir comme étapes.
 
 - Deux villes ne peuvent pas avoir le même nom.
@@ -72,6 +77,7 @@ Chaque story indique le **niveau** de l'énoncé (N1 à N4) et sa **priorité** 
 *N1 · M*
 
 ### US-06 : Superviser la plateforme
+
 **En tant qu'**administrateur, **je veux** consulter et corriger les utilisateurs, véhicules, trajets, réservations et avis, **afin de** superviser l'activité et traiter les litiges.
 
 - Chaque liste peut être filtrée, recherchée et paginée.
@@ -84,6 +90,7 @@ Chaque story indique le **niveau** de l'énoncé (N1 à N4) et sa **priorité** 
 ## 3. Conducteur : véhicules et trajets
 
 ### US-07 : Enregistrer ses véhicules
+
 **En tant que** conducteur, **je veux** enregistrer mes véhicules (marque, modèle, couleur, immatriculation, nombre de places passagers), **afin de** les associer à mes trajets.
 
 - Une immatriculation n'est enregistrée qu'une fois sur la plateforme.
@@ -94,6 +101,7 @@ Chaque story indique le **niveau** de l'énoncé (N1 à N4) et sa **priorité** 
 *N3 · M*
 
 ### US-08 : Publier un trajet avec étapes
+
 **En tant que** conducteur, **je veux** publier un trajet avec son départ, son arrivée, ses étapes intermédiaires, leurs horaires et le nombre de places proposées, **afin d'**être trouvé par des passagers.
 
 - Un trajet a au moins 2 étapes (départ et arrivée).
@@ -106,6 +114,7 @@ Chaque story indique le **niveau** de l'énoncé (N1 à N4) et sa **priorité** 
 *N1/N3 · M*
 
 ### US-09 : Fixer le prix de chaque tronçon
+
 **En tant que** conducteur, **je veux** fixer un prix par place pour chaque tronçon, **afin que** chaque passager paie selon la distance qu'il parcourt.
 
 - Le prix d'une portion est la somme des prix des tronçons qu'elle couvre.
@@ -115,6 +124,7 @@ Chaque story indique le **niveau** de l'énoncé (N1 à N4) et sa **priorité** 
 *N2/N3 · M*
 
 ### US-10 : Suivre ses trajets et ses passagers
+
 **En tant que** conducteur, **je veux** voir mes trajets à venir et mon historique, avec les passagers de chacun, **afin de** m'organiser.
 
 - Pour chaque trajet, je vois les passagers, leur portion, leur nombre de places et leur téléphone.
@@ -123,6 +133,7 @@ Chaque story indique le **niveau** de l'énoncé (N1 à N4) et sa **priorité** 
 *N3 · M*
 
 ### US-11 : Modifier un trajet après des réservations
+
 **En tant que** conducteur, **je veux** pouvoir ajuster mon trajet dans des limites claires, **afin de** gérer un imprévu sans léser les passagers.
 
 - Tant qu'il n'y a aucune réservation, tout est modifiable.
@@ -133,6 +144,7 @@ Chaque story indique le **niveau** de l'énoncé (N1 à N4) et sa **priorité** 
 *N2/N3 · S*
 
 ### US-12 : Annuler un trajet
+
 **En tant que** conducteur, **je veux** annuler un trajet, **afin de** gérer un empêchement.
 
 - L'annulation n'est possible qu'avant le départ.
@@ -148,6 +160,7 @@ Chaque story indique le **niveau** de l'énoncé (N1 à N4) et sa **priorité** 
 ## 4. Passager : recherche et réservation
 
 ### US-13 : Rechercher un trajet
+
 **En tant que** passager, **je veux** chercher un trajet par ville de départ, ville d'arrivée, date et nombre de places, **afin de** trouver un trajet qui me convient.
 
 - Les villes recherchées peuvent être des étapes intermédiaires, à condition que le départ soit avant l'arrivée dans le trajet.
@@ -162,6 +175,7 @@ Chaque story indique le **niveau** de l'énoncé (N1 à N4) et sa **priorité** 
 *N3 · M*
 
 ### US-14 : Consulter un trajet
+
 **En tant que** passager, **je veux** voir le détail d'un trajet, **afin de** décider de réserver.
 
 - La page montre :
@@ -174,6 +188,7 @@ Chaque story indique le **niveau** de l'énoncé (N1 à N4) et sa **priorité** 
 *N3 · M*
 
 ### US-15 : Réserver tout ou partie du parcours
+
 **En tant que** passager, **je veux** réserver seulement la portion qui m'intéresse, **afin de** ne payer que ce que je parcours.
 
 - L'étape de montée est avant l'étape de descente.
@@ -185,6 +200,7 @@ Chaque story indique le **niveau** de l'énoncé (N1 à N4) et sa **priorité** 
 *N2/N3 · M*
 
 ### US-16 : Réserver plusieurs places en une fois
+
 **En tant que** passager, **je veux** réserver de 1 à 4 places en une seule fois, **afin de** voyager avec des proches.
 
 - Toutes les places sont accordées ensemble ou aucune ne l'est.
@@ -193,6 +209,7 @@ Chaque story indique le **niveau** de l'énoncé (N1 à N4) et sa **priorité** 
 *N2 · M*
 
 ### US-17 : Payer la réservation (paiement simulé)
+
 **En tant que** passager, **je veux** payer ma réservation, **afin qu'**elle soit confirmée.
 
 - Le paiement est simulé : aucune vraie transaction n'a lieu.
@@ -203,6 +220,7 @@ Chaque story indique le **niveau** de l'énoncé (N1 à N4) et sa **priorité** 
 *N2 · M*
 
 ### US-18 : Ne jamais vendre deux fois la même place
+
 **En tant que** passager, **je veux** être sûr que la place qu'on me confirme existe vraiment, **afin de** ne pas me retrouver sans place le jour du départ.
 
 - Même quand plusieurs passagers réservent au même moment, le nombre de places confirmées ne dépasse jamais la capacité d'un tronçon.
@@ -211,6 +229,7 @@ Chaque story indique le **niveau** de l'énoncé (N1 à N4) et sa **priorité** 
 *N2 · M*
 
 ### US-19 : Ne pas réserver deux fois par erreur
+
 **En tant que** passager, **je veux** qu'un double-clic sur « Réserver » ne crée pas deux réservations, **afin de** ne pas payer deux fois.
 
 - Un même formulaire envoyé deux fois donne une seule réservation.
@@ -218,6 +237,7 @@ Chaque story indique le **niveau** de l'énoncé (N1 à N4) et sa **priorité** 
 *N2 · M*
 
 ### US-20 : Profiter des places libérées à une étape
+
 **En tant que** passager, **je veux** pouvoir réserver une place qu'un autre passager quitte à une étape intermédiaire, **afin de** trouver de la place même sur un trajet chargé.
 
 - Une place n'est occupée que sur les tronçons de la portion réservée.
@@ -227,6 +247,7 @@ Chaque story indique le **niveau** de l'énoncé (N1 à N4) et sa **priorité** 
 *N2 · M*
 
 ### US-21 : Suivre ses réservations
+
 **En tant que** passager, **je veux** voir mes réservations à venir et passées, **afin de** suivre mes voyages.
 
 - Pour chaque réservation, je vois :
@@ -242,17 +263,16 @@ Chaque story indique le **niveau** de l'énoncé (N1 à N4) et sa **priorité** 
 ## 5. Annulation par le passager
 
 ### US-22 : Annuler sa réservation
+
 **En tant que** passager, **je veux** annuler ma réservation selon une règle connue à l'avance, **afin de** savoir ce que je récupère.
 
 - Le délai se mesure jusqu'à l'horaire de **mon** étape de montée :
-
-  | Délai avant ma montée | Remboursement |
-  |---|---|
-  | 24 h ou plus | 100 % |
-  | de 2 h à moins de 24 h | 50 % |
-  | moins de 2 h | aucun |
-  | trajet déjà parti | annulation refusée |
-
+  | Délai avant ma montée | Remboursement       |
+  | ----------------------- | ------------------- |
+  | 24 h ou plus            | 100 %               |
+  | de 2 h à moins de 24 h | 50 %                |
+  | moins de 2 h            | aucun               |
+  | trajet déjà parti     | annulation refusée |
 - Avant de confirmer, je vois le montant exact qui me sera remboursé.
 - Une réservation déjà annulée ne peut pas être annulée une seconde fois.
 - Mes places redeviennent disponibles (US-20) et je reçois un email de confirmation.
@@ -264,6 +284,7 @@ Chaque story indique le **niveau** de l'énoncé (N1 à N4) et sa **priorité** 
 ## 6. Fin de trajet et avis
 
 ### US-23 : Clore automatiquement les trajets terminés
+
 **En tant que** système, **je veux** marquer comme effectués les trajets dont l'heure d'arrivée est passée, **afin d'**ouvrir le dépôt des avis.
 
 - Un trajet est effectué quand l'horaire de sa dernière étape est passé.
@@ -273,6 +294,7 @@ Chaque story indique le **niveau** de l'énoncé (N1 à N4) et sa **priorité** 
 *N2 · M*
 
 ### US-24 : Noter le conducteur
+
 **En tant que** passager, **je veux** noter le conducteur de 1 à 5 étoiles et laisser un commentaire après le trajet, **afin d'**aider les autres passagers à choisir.
 
 - C'est possible uniquement pour une réservation effectuée, dans les 14 jours suivant la fin du trajet.
@@ -282,6 +304,7 @@ Chaque story indique le **niveau** de l'énoncé (N1 à N4) et sa **priorité** 
 *N2 · M*
 
 ### US-25 : Noter ses passagers
+
 **En tant que** conducteur, **je veux** noter chacun de mes passagers après le trajet, **afin d'**aider les autres conducteurs.
 
 - Les règles sont les mêmes que pour US-24 : trajet effectué, sous 14 jours, un avis par passager et par trajet.
@@ -290,6 +313,7 @@ Chaque story indique le **niveau** de l'énoncé (N1 à N4) et sa **priorité** 
 *N2 · S*
 
 ### US-26 : Consulter un profil
+
 **En tant que** visiteur ou utilisateur, **je veux** voir le profil public d'un membre, **afin de** voyager en confiance.
 
 - Le profil montre :
@@ -306,6 +330,7 @@ Chaque story indique le **niveau** de l'énoncé (N1 à N4) et sa **priorité** 
 ## 7. Carte et distance
 
 ### US-27 : Localiser une ville automatiquement
+
 **En tant qu'**administrateur, **je veux** que la position d'une ville soit trouvée à partir de son nom (Nominatim), **afin de** ne pas saisir ses coordonnées à la main.
 
 - Les conditions d'utilisation de Nominatim sont respectées :
@@ -318,6 +343,7 @@ Chaque story indique le **niveau** de l'énoncé (N1 à N4) et sa **priorité** 
 *N4 · S*
 
 ### US-28 : Obtenir un prix suggéré selon la distance routière
+
 **En tant que** conducteur, **je veux** qu'un prix me soit suggéré pour chaque tronçon d'après la distance par la route (OSRM), **afin de** fixer un prix juste sans calcul.
 
 - Prix suggéré = distance en km × 0,70 DH, arrondi aux 5 DH supérieurs. Exemple : 173 km × 0,70 = 121,10 DH, donc 125 DH.
@@ -328,6 +354,7 @@ Chaque story indique le **niveau** de l'énoncé (N1 à N4) et sa **priorité** 
 *N4 · S*
 
 ### US-29 : Voir le trajet sur une carte
+
 **En tant que** passager ou conducteur, **je veux** voir le tracé du trajet et ses étapes sur une carte, **afin de** comprendre le parcours.
 
 - La carte montre le tracé routier et un repère par étape, cadrés pour que tout soit visible.
@@ -336,6 +363,7 @@ Chaque story indique le **niveau** de l'énoncé (N1 à N4) et sa **priorité** 
 *N4 · S*
 
 ### US-30 : Continuer à fonctionner sans les services de carte
+
 **En tant qu'**utilisateur, **je veux** que la plateforme reste utilisable quand un service de carte est indisponible, **afin de** ne jamais être bloqué.
 
 - Si le calcul d'itinéraire échoue, la distance est estimée à vol d'oiseau × 1,3.
@@ -348,12 +376,12 @@ Chaque story indique le **niveau** de l'énoncé (N1 à N4) et sa **priorité** 
 
 ## Questions à trancher : où les stories y répondent
 
-| Question de l'énoncé | Réponse | Story |
-|---|---|---|
-| Une place libérée à une étape intermédiaire peut-elle être revendue pour la suite du trajet ? | Oui : une place n'est occupée que sur les tronçons réservés. | US-20 |
-| Comment se calcule le prix d'une portion de trajet ? | Somme des prix des tronçons couverts, figée à la réservation ; prix suggéré selon la distance routière. | US-09, US-15, US-28 |
-| Que se passe-t-il quand le conducteur modifie un horaire ou supprime une étape après des réservations ? | Étapes figées ; horaires décalables de 30 minutes au plus, avec email ; au-delà, annulation du trajet remboursée à 100 %. | US-11, US-12 |
-| Un passager peut-il réserver plusieurs places en une fois ? | Oui, de 1 à 4, toutes ou aucune. | US-16 |
-| Qui note qui, et quand ? | Passager et conducteur se notent mutuellement, après le trajet effectué, sous 14 jours, un avis par réservation. | US-24, US-25 |
+| Question de l'énoncé                                                                                     | Réponse                                                                                                                        | Story               |
+| ---------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------- | ------------------- |
+| Une place libérée à une étape intermédiaire peut-elle être revendue pour la suite du trajet ?        | Oui : une place n'est occupée que sur les tronçons réservés.                                                                | US-20               |
+| Comment se calcule le prix d'une portion de trajet ?                                                       | Somme des prix des tronçons couverts, figée à la réservation ; prix suggéré selon la distance routière.                  | US-09, US-15, US-28 |
+| Que se passe-t-il quand le conducteur modifie un horaire ou supprime une étape après des réservations ? | Étapes figées ; horaires décalables de 30 minutes au plus, avec email ; au-delà, annulation du trajet remboursée à 100 %. | US-11, US-12        |
+| Un passager peut-il réserver plusieurs places en une fois ?                                               | Oui, de 1 à 4, toutes ou aucune.                                                                                               | US-16               |
+| Qui note qui, et quand ?                                                                                   | Passager et conducteur se notent mutuellement, après le trajet effectué, sous 14 jours, un avis par réservation.             | US-24, US-25        |
 
 **Ordre de coupe si le temps manque** (du premier au dernier sacrifié) : US-26, US-25, US-11, US-27.
