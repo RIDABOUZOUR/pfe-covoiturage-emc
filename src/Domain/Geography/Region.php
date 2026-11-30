@@ -2,10 +2,15 @@
 
 namespace App\Domain\Geography;
 
+use Symfony\Contracts\Translation\TranslatableInterface;
+use Symfony\Contracts\Translation\TranslatorInterface;
+
 /**
  * Les 12 régions administratives du Maroc (découpage de 2015), pour classer les villes desservies (US-05).
+ *
+ * TranslatableInterface : les formulaires et EasyAdmin affichent le libellé français, pas la valeur technique.
  */
-enum Region: string
+enum Region: string implements TranslatableInterface
 {
     case TangerTetouanAlHoceima = 'tanger-tetouan-al-hoceima';
     case Oriental = 'oriental';
@@ -36,5 +41,10 @@ enum Region: string
             self::LaayouneSakiaElHamra => 'Laâyoune-Sakia El Hamra',
             self::DakhlaOuedEdDahab => 'Dakhla-Oued Ed-Dahab',
         };
+    }
+
+    public function trans(TranslatorInterface $translator, ?string $locale = null): string
+    {
+        return $this->label();
     }
 }
