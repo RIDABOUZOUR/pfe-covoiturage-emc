@@ -159,3 +159,35 @@ Les plus récentes en bas.
 ### Tests : cache applicatif vidé avant chaque test
 - **Constat** : les compteurs de `login_throttling` sont dans un cache fichier, `var/share/test/pools/app` avec Symfony 7.4. Ce cache survit d'une requête à l'autre et d'une exécution à l'autre. Les échecs de connexion d'un test bloquaient donc les connexions des tests suivants.
 - **Décision** : une extension PHPUnit (`tests/Support/ResetAppCacheExtension.php`) vide ce cache avant chaque test. La suite est vérifiée dans l'ordre normal, inverse et aléatoire.
+
+---
+
+## 2026-11-30 : gestion des villes (US-05)
+
+### Région : liste fermée des 12 régions du Maroc
+- **Décision** : la région est un enum PHP adossé à des chaînes (`App\Domain\Geography\Region`), qui reprend les 12 régions administratives du découpage de 2015. La base stocke la valeur technique (`souss-massa`), l'interface affiche le libellé (« Souss-Massa »).
+- **Pourquoi** :
+  - pas de faute de frappe, donc pas de « Souss Massa » et « Souss-Massa » comme deux régions distinctes ;
+  - le filtre par région du back-office est fiable.
+
+### Nom unique à la casse et aux accents près, porté par le slug
+- **Décision** : le slug (`AsciiSlugger`, en minuscules) est unique en base. « Fès », « fes » et « FÈS » sont donc le même nom. Le formulaire affiche « Une ville porte déjà ce nom. ».
+- **Pourquoi** : US-05 interdit deux villes de même nom. Deux graphies d'une même ville seraient des doublons pour les passagers qui cherchent un trajet.
+- **Modification** : une ville peut corriger la casse ou les accents de son propre nom sans être signalée comme doublon.
+
+### Coordonnées limitées à la zone de la plateforme
+- **Décision** : latitude de 20,5 à 36, longitude de -17,5 à -0,9.
+- **Pourquoi** : la plateforme est régionale. Ces bornes repèrent l'erreur de saisie la plus courante, des coordonnées inversées : le message le suggère explicitement.
+- **Si besoin** : il suffira d'élargir les constantes de `City`.
+
+### Suppression d'une ville utilisée : garantie par la base, testée avec US-08
+- **Décision** : la suppression passe par `DeleteCity`, qui traduit une violation de clé étrangère en message clair. La clé `trip_stop.city_id` (`ON DELETE RESTRICT`) et le test de bout en bout arriveront avec US-08, quand les étapes de trajet existeront.
+- **Pourquoi** : c'est la base qui garantit la règle, même hors du back-office, et sans risque de course entre la vérification et la suppression.
+
+### Données de démonstration chargées par une commande, sans Foundry
+- **Décision** : `php bin/console app:demo:load` crée les 18 villes de démo, avec leur région et les coordonnées de leur centre. Elle ne crée que les villes absentes et peut être relancée. Les trajets et réservations de démo s'y ajouteront.
+- **Pourquoi** : Foundry n'est installé qu'en dev et en test. Le niveau 5 doit charger les données dans l'image Docker, potentiellement installée sans les dépendances de dev.
+
+### PHPStan et entités éditées dans EasyAdmin
+- **Décision** : `allowNullablePropertyForRequiredField: true` dans `phpstan.dist.neon`.
+- **Pourquoi** : EasyAdmin part d'une entité vide, donc les propriétés de `City` sont nullables le temps du formulaire. La validation garantit qu'aucun `null` n'atteint une colonne `NOT NULL`. C'est une option documentée de phpstan-doctrine, préférée à des erreurs ignorées.
