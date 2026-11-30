@@ -27,7 +27,7 @@ final readonly class RegisterUser
      */
     public function __invoke(RegistrationData $data): User
     {
-        $email = mb_strtolower(trim((string) $data->email));
+        $email = EmailAddress::normalize((string) $data->email);
 
         if (null !== $this->users->findOneByEmail($email)) {
             throw new EmailAlreadyUsed($email);

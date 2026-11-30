@@ -6,9 +6,10 @@ security:
     # https://symfony.com/doc/current/security.html#loading-the-user-the-user-provider
     providers:
         app_user_provider:
+            # Sans « property », Doctrine passe par UserRepository::loadUserByIdentifier()
+            # qui normalise l'email saisi (casse, espaces).
             entity:
                 class: App\Entity\User
-                property: email
 
     firewalls:
         dev:
