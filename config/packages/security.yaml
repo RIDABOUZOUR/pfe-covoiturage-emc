@@ -19,6 +19,8 @@ security:
         main:
             lazy: true
             provider: app_user_provider
+            # US-04 : un visiteur sur une page réservée est invité à se connecter (message + redirection).
+            entry_point: App\Security\LoginEntryPoint
             # Connexion par formulaire sur /connexion (US-02) ; aussi utilisée pour connecter
             # automatiquement l'utilisateur juste après son inscription (US-01).
             form_login:
