@@ -80,3 +80,34 @@ Les plus récentes en bas.
   - sinon, il arrive sur l'accueil.
 - **Ce qu'on ne fait pas** : le paramètre `_target_path` n'est pas repris depuis l'URL.
 - **Pourquoi** : il permettrait une redirection vers un site externe (open redirect).
+
+---
+
+## 2026-11-30 : conducteur et passager avec le même compte (US-03)
+
+### Statut de conducteur déduit des véhicules, sans rôle stocké
+- **Décision** : est conducteur qui possède au moins un véhicule. Le statut est calculé par le voter `IS_DRIVER`, avec `VehicleRepository::ownerHasAny()`. Aucun `ROLE_DRIVER` n'est écrit dans `roles`.
+- **Pourquoi** : il n'y a qu'une seule source de vérité. Un rôle stocké devrait être retiré à la suppression du dernier véhicule (US-07), et pourrait se désynchroniser.
+- **Usage** : `is_granted('IS_DRIVER')` dans Twig et dans les contrôleurs. Il servira pour publier un trajet (US-08).
+- **Coût** : une requête `SELECT 1 … LIMIT 1` par vérification, ce qui est négligeable.
+
+### Découpage US-03 / US-07
+- **US-03** livre la création d'un véhicule, avec les règles de création d'US-07 : immatriculation unique, de 1 à 8 places passagers.
+- **US-07** ajoutera :
+  - la liste « Mes véhicules » ;
+  - la modification et la suppression ;
+  - le contrôle de propriété ;
+  - l'interdiction de supprimer un véhicule prévu pour un trajet à venir.
+
+### Immatriculation : format libre mais normalisé
+- **Contexte** : une plaque marocaine s'écrit avec une lettre arabe (`12345-أ-6`), souvent translittérée (`12345-A-6`). Il existe aussi des plaques provisoires (`WW-123456`).
+- **Décision** :
+  - on accepte les chiffres et les lettres latines ou arabes, en groupes séparés par des espaces, des tirets ou `|` ;
+  - on enregistre en majuscules, avec les groupes séparés par un seul tiret ;
+  - la plaque fait de 4 à 20 caractères et contient au moins un chiffre.
+- **Pourquoi** : sans normalisation, `12345 a 6` et `12345-A-6` pourraient être enregistrées deux fois, ce qui contournerait l'unicité.
+- **Limite** : `12345-أ-6` et `12345-A-6` restent deux plaques différentes, car on ne translittère pas. Cette limite est acceptée.
+
+### Places passagers garanties aussi par la base
+- **Décision** : en plus de la validation du formulaire, un CHECK MySQL `chk_vehicle_seats` impose `seats BETWEEN 1 AND 8`.
+- **Pourquoi** : c'est le même principe que le CHECK `seats_booked <= capacity` prévu pour les tronçons. La base refuse une donnée incohérente, même si l'application est contournée (back-office, SQL manuel).
