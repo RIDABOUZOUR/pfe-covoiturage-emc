@@ -596,3 +596,25 @@ Les plus récentes en bas.
 
 ### La liste ne montre que la portion
 - **Écart avec le plan** : une ligne de « Mes réservations » montre la portion du passager (montée → descente), pas l'itinéraire complet en petit. Ce dernier demanderait de charger toutes les étapes de chaque trajet. La page de la réservation garde le détail.
+
+## 2026-12-01 : annuler sa réservation (US-22)
+
+### Refus à la montée du passager, pas au départ du trajet
+- **Décision** : l'annulation n'est refusée qu'une fois passée l'heure de **ma** montée. Un trajet déjà parti d'une étape précédente reste annulable pour un passager qui monte plus loin, avec le taux de son délai. C'est la même règle que pour réserver (US-15).
+- **Pourquoi** : la story mesure le délai jusqu'à « mon » étape de montée. La ligne « trajet déjà parti » est lue du point de vue du passager.
+
+### Barème : seuils inclusifs, arrondi à l'inférieur
+- **Seuils** : 24 h tout juste donne 100 %, 2 h tout juste donne 50 %. Une seconde de moins fait passer à la tranche suivante.
+- **Arrondi** : 50 % d'un montant impair en centimes est arrondi au centime inférieur (`intdiv`). Par exemple, 265,01 DH donne 132,50 DH.
+
+### Le montant confirmé est celui affiché
+- **Décision** : la page d'annulation envoie le montant qu'elle affiche. `CancelBooking` le recalcule sous le verrou. S'il a changé, parce qu'un seuil a été franchi pendant que la page était ouverte, rien n'est annulé et la page se réaffiche avec le nouveau montant. Le passager ne se voit donc jamais rembourser moins que ce qu'il a confirmé.
+
+### Pas de ligne de paiement pour un remboursement nul
+- **Décision** : à moins de 2 h, la réservation est annulée avec `refund_cents = 0`, sans appel à la banque ni ligne `payment`. Le CHECK `chk_payment_amount` impose un montant positif. La réservation affiche « Remboursé 0,00 DH ».
+
+### Places rendues, sous le même verrou
+- **Décision** : l'annulation prend le verrou du trajet, comme `BookTrip`. Les places sont rendues sur les seuls tronçons de la portion (`TripSegment::release`), donc aussitôt réservables par un autre passager (US-20). Une annulation par le conducteur, elle, ne rend pas les places : le trajet n'est plus réservable.
+
+### Email reporté
+- **Décision** : US-22 déclenche `BookingCancelledByPassenger` après l'enregistrement. L'email de confirmation viendra dans l'étape dédiée aux emails, avec ceux de `BookingConfirmed`, `TripRescheduled` et `TripCancelled`.
