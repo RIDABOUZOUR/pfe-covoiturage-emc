@@ -134,6 +134,21 @@ class TripRepository extends ServiceEntityRepository
             ->setParameter('now', $now->setTimezone(new \DateTimeZone('UTC')));
     }
 
+    /**
+     * US-12 : nombre de trajets annulés par le conducteur, affiché dans son espace puis sur son profil public (US-26).
+     */
+    public function countCancelledByDriver(User $driver): int
+    {
+        return (int) $this->createQueryBuilder('t')
+            ->select('COUNT(t.id)')
+            ->where('t.driver = :driver')
+            ->andWhere('t.status = :cancelled')
+            ->setParameter('driver', $driver)
+            ->setParameter('cancelled', TripStatus::Cancelled)
+            ->getQuery()
+            ->getSingleScalarResult();
+    }
+
     public function vehicleHasAnyTrip(Vehicle $vehicle): bool
     {
         return null !== $this->createQueryBuilder('t')

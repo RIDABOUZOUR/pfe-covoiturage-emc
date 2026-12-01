@@ -58,6 +58,14 @@ class Trip
     #[ORM\Column]
     private \DateTimeImmutable $createdAt;
 
+    /** US-12 : date de l'annulation par le conducteur. */
+    #[ORM\Column(nullable: true)]
+    private ?\DateTimeImmutable $cancelledAt = null;
+
+    /** US-12 : motif facultatif, transmis aux passagers. */
+    #[ORM\Column(length: 300, nullable: true)]
+    private ?string $cancellationReason = null;
+
     /** @var Collection<int, TripStop> */
     #[ORM\OneToMany(targetEntity: TripStop::class, mappedBy: 'trip', cascade: ['persist'], orphanRemoval: true)]
     #[ORM\OrderBy(['position' => 'ASC'])]
@@ -129,6 +137,25 @@ class Trip
             $stop->reschedule($times[$i]);
         }
         $this->departureAt = $this->getOrigin()->getDepartureAt();
+    }
+
+    /**
+     * US-12 : date et motif de l'annulation. Le statut, lui, passe par la transition « cancel » du workflow.
+     */
+    public function recordCancellation(\DateTimeImmutable $at, ?string $reason): void
+    {
+        $this->cancelledAt = $at->setTimezone(new \DateTimeZone('UTC'));
+        $this->cancellationReason = $reason;
+    }
+
+    public function getCancelledAt(): ?\DateTimeImmutable
+    {
+        return $this->cancelledAt;
+    }
+
+    public function getCancellationReason(): ?string
+    {
+        return $this->cancellationReason;
     }
 
     /** « Réservé » : au moins une place vendue sur un tronçon. */
