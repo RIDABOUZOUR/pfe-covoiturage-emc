@@ -5,6 +5,8 @@ namespace App\Tests\Functional;
 use App\Entity\User;
 use App\Entity\Vehicle;
 use App\Repository\VehicleRepository;
+use App\Tests\Factory\CityFactory;
+use App\Tests\Factory\TripFactory;
 use App\Tests\Factory\UserFactory;
 use App\Tests\Factory\VehicleFactory;
 use PHPUnit\Framework\Attributes\DataProvider;
@@ -136,6 +138,25 @@ final class MyVehiclesTest extends WebTestCase
 
         self::assertSelectorTextSame('[role=status]', 'Véhicule supprimé : vous n\'êtes plus conducteur.');
         self::assertSelectorExists('header a:contains("Devenir conducteur")');
+    }
+
+    public function testUnVehiculeQuiAServiEstArchiveEtNEstPlusModifiable(): void
+    {
+        VehicleFactory::createOne(['owner' => $this->amina, 'plate' => '11111-A-1']);
+        $vehicle = VehicleFactory::createOne(['owner' => $this->amina, 'plate' => '22222-B-2']);
+        TripFactory::new()
+            ->through([CityFactory::createOne(), CityFactory::createOne()], new \DateTimeImmutable('-5 days'))
+            ->create(['vehicle' => $vehicle]);
+
+        $this->clickDelete($vehicle);
+        $this->client->followRedirect();
+
+        self::assertSelectorTextSame('[role=status]', 'Véhicule supprimé.');
+        self::assertSelectorTextNotContains('main', '22222-B-2');
+        self::assertNotNull($this->reload($vehicle->getId()), 'Le véhicule reste lié à son trajet passé.');
+
+        $this->client->request('GET', \sprintf('/vehicules/%d/modifier', $vehicle->getId()));
+        self::assertResponseStatusCodeSame(403);
     }
 
     public function testUneSuppressionSansJetonValideEstRefusee(): void
