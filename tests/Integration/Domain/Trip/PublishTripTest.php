@@ -137,6 +137,10 @@ final class PublishTripTest extends KernelTestCase
             static fn (self $t): TripData => $t->data([$t->stop('agadir', '08:00'), $t->stop('safi', '12:00')]),
             'stops[1].priceCents', 'Indiquez le prix de ce tronçon.',
         ];
+        yield 'prix plafonné à 2 000 DH' => [
+            static fn (self $t): TripData => $t->data([$t->stop('agadir', '08:00'), $t->stop('safi', '12:00', 200_001)]),
+            'stops[1].priceCents', "Un tronçon coûte au plus 2\u{202F}000,00\u{00A0}DH par place.",
+        ];
         yield 'prix positif' => [
             static fn (self $t): TripData => $t->data([$t->stop('agadir', '08:00'), $t->stop('safi', '12:00', 0)]),
             'stops[1].priceCents', 'Le prix doit être supérieur à 0.',
@@ -168,6 +172,25 @@ final class PublishTripTest extends KernelTestCase
         $trip = $this->publish($this->data([$this->stop('agadir', '10:01', null, '2026-12-01'), $this->stop('safi', '12:00', 9_500, '2026-12-01')]));
 
         self::assertNotNull($trip->getId());
+    }
+
+    public function testUnTronconA2000DhPileEstAccepte(): void
+    {
+        $trip = $this->publish($this->data([$this->stop('agadir', '08:00'), $this->stop('safi', '12:00', 200_000)]));
+
+        self::assertSame(200_000, $trip->getSegments()[0]->getPriceCents());
+    }
+
+    public function testLaBaseRefuseUnTronconAuDelaDuPlafond(): void
+    {
+        $trip = new Trip($this->driver, $this->vehicle, 2, new \DateTimeImmutable(self::NOW));
+        $trip->addStop($this->agadir, new \DateTimeImmutable('2026-12-02 08:00+01:00'));
+        $trip->addStop($this->safi, new \DateTimeImmutable('2026-12-02 10:00+01:00'), 200_001);
+        $em = self::getContainer()->get('doctrine')->getManager();
+        $em->persist($trip);
+
+        $this->expectException(\Doctrine\DBAL\Exception\DriverException::class);
+        $em->flush();
     }
 
     public function testOnNePublieQuAvecSonPropreVehicule(): void

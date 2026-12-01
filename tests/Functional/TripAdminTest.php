@@ -73,6 +73,24 @@ final class TripAdminTest extends WebTestCase
         self::assertSelectorTextContains('body', 'Youssef Alaoui (youssef@example.ma)');
     }
 
+    public function testLaFicheMontreLePrixDeChaquePortion(): void
+    {
+        $cities = array_map(static fn (string $name) => CityFactory::createOne(['name' => $name]), ['Agadir', 'Essaouira', 'Safi', 'Casablanca']);
+        $departure = new \DateTimeImmutable('+1 day');
+        $trip = TripFactory::createOne(['stops' => [
+            [$cities[0], $departure, null],
+            [$cities[1], $departure->modify('+2 hours'), 12_500],
+            [$cities[2], $departure->modify('+4 hours'), 9_500],
+            [$cities[3], $departure->modify('+7 hours'), 17_000],
+        ]]);
+
+        $this->client->request('GET', \sprintf('/admin/trip/%d', $trip->getId()));
+
+        self::assertSelectorTextSame('.trip-prices [data-portion="1-3"]', "265,00\u{00A0}DH");
+        self::assertSelectorTextSame('.trip-prices [data-portion="0-3"]', "390,00\u{00A0}DH");
+        self::assertSelectorTextSame('.trip-prices [data-portion="2-1"]', '—');
+    }
+
     public function testLaFicheMontreLOccupationDeChaqueTroncon(): void
     {
         $id = $this->trip('Agadir', 'Casablanca');

@@ -60,7 +60,7 @@ final class PublishTripTest extends WebTestCase
         self::assertSelectorTextContains('.trips', 'Agadir → Casablanca');
         self::assertSelectorTextContains('.trips', 'via Essaouira');
         self::assertSelectorTextContains('.trips', 'mercredi 2 décembre à 08:00');
-        self::assertSelectorTextContains('.trips', '390,50');
+        self::assertSelectorTextContains('.trips', "390,50\u{00A0}DH");
 
         $trip = self::getContainer()->get(TripRepository::class)->findOneBy([]);
         self::assertNotNull($trip);
