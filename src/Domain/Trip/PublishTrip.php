@@ -1,0 +1,54 @@
+<?php
+
+namespace App\Domain\Trip;
+
+use App\Entity\Trip;
+use App\Entity\User;
+use Doctrine\ORM\EntityManagerInterface;
+use Psr\Clock\ClockInterface;
+use Symfony\Component\Validator\Validator\ValidatorInterface;
+
+/**
+ * Publie un trajet (US-08) : il est visible dans les recherches dès l'enregistrement.
+ *
+ * Chaque étape après le départ crée le tronçon qui y mène, avec son prix et une capacité égale
+ * aux places proposées.
+ */
+final readonly class PublishTrip
+{
+    public function __construct(
+        private EntityManagerInterface $entityManager,
+        private ValidatorInterface $validator,
+        private ClockInterface $clock,
+    ) {
+    }
+
+    /**
+     * @throws InvalidTripPlan     si une règle de publication n'est pas respectée
+     * @throws VehicleNotAvailable si le véhicule n'appartient pas au conducteur
+     */
+    public function __invoke(User $driver, TripData $data): Trip
+    {
+        $violations = $this->validator->validate($data);
+        if (\count($violations) > 0) {
+            throw new InvalidTripPlan($violations);
+        }
+
+        $vehicle = $data->vehicle;
+        \assert(null !== $vehicle && null !== $data->seats);
+        if ($vehicle->getOwner() !== $driver) {
+            throw new VehicleNotAvailable();
+        }
+
+        $trip = new Trip($driver, $vehicle, $data->seats, $this->clock->now());
+        foreach (array_values($data->stops) as $i => $stop) {
+            \assert(null !== $stop->city && null !== $stop->at);
+            $trip->addStop($stop->city, $stop->at, 0 === $i ? null : $stop->priceCents);
+        }
+
+        $this->entityManager->persist($trip);
+        $this->entityManager->flush();
+
+        return $trip;
+    }
+}
