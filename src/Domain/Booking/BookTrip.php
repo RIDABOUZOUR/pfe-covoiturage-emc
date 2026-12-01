@@ -18,7 +18,7 @@ use Symfony\Component\Uid\Uuid;
  * Réserve une portion de trajet (US-15) : 1 à 4 places accordées ensemble ou pas du tout (US-16), jamais deux
  * fois la même place (US-18), une seule réservation pour un formulaire envoyé deux fois (US-19).
  *
- * Tout se passe sous verrou PESSIMISTIC_WRITE du trajet : les réservations d'un même trajet passent l'une après
+ * Tout se passe dans une transaction, sous verrou PESSIMISTIC_WRITE du trajet : les réservations d'un même trajet passent l'une après
  * l'autre, et chacune relit les places libres après le verrou. Le CHECK chk_segment_seats est le dernier filet.
  * Une demande répétée avec la même clé attend le verrou, puis trouve la réservation déjà enregistrée.
  *
@@ -48,7 +48,7 @@ final readonly class BookTrip
         }
 
         $created = false;
-        $booking = $this->entityManager->wrapInTransaction(function () use ($passenger, $request, &$created): Booking {
+        $booking = $this->inTransaction(function () use ($passenger, $request, &$created): Booking {
             $trip = $request->trip;
             $this->entityManager->lock($trip, LockMode::PESSIMISTIC_WRITE);
 
@@ -115,5 +115,30 @@ final readonly class BookTrip
         }
 
         return $booking;
+    }
+
+    /**
+     * Comme wrapInTransaction, sauf pour un refus métier : il survient avant toute écriture, la transaction est
+     * annulée mais l'EntityManager reste ouvert, pour réafficher le récapitulatif avec le message.
+     *
+     * @param callable(): Booking $operation
+     */
+    private function inTransaction(callable $operation): Booking
+    {
+        $connection = $this->entityManager->getConnection();
+        $connection->beginTransaction();
+        try {
+            $booking = $operation();
+            $connection->commit();
+
+            return $booking;
+        } catch (\Throwable $e) {
+            $connection->rollBack();
+            if (!$e instanceof BookingRefused) {
+                $this->entityManager->close();
+            }
+
+            throw $e;
+        }
     }
 }
