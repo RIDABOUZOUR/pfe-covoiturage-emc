@@ -1,0 +1,32 @@
+{#
+    Une réservation dans « Mes réservations » (US-21) : la montée, la portion, les places, le prix payé, l'état
+    vu par le passager et le remboursement éventuel. Même mise en page qu'une ligne de trajet.
+    Props : booking.
+#}
+{% props booking %}
+{% set boarding = booking.fromStop %}
+{% set state = booking_state(booking) %}
+<li{{ attributes.defaults({class: 'booking trip-row', 'data-booking': booking.reference}) }}>
+    <p class="trip-row-time">
+        <span class="trip-row-day">{{ boarding.departureAt|format_datetime(pattern: 'EEEE d MMMM yyyy', locale: 'fr') }}</span>
+        <span class="visually-hidden"> à </span>
+        <span class="trip-row-hour">{{ boarding.departureAt|format_datetime(pattern: 'HH:mm', locale: 'fr') }}</span>
+    </p>
+    <div class="trip-row-main">
+        <a class="trip-row-link" href="{{ path('app_booking_show', {reference: booking.reference}) }}">
+            <twig:Itinerary tag="strong" :stops="[boarding.city.name, booking.toStop.city.name]" />
+        </a>
+        <div class="trip-row-meta">
+            <span class="booking-seats"><twig:Icon name="users" size="16" />{{ booking.seats }} {{ booking.seats > 1 ? 'places' : 'place' }}</span>
+            <span><twig:Icon name="user" size="16" />avec {{ booking.trip.driver.publicName }}</span>
+            <span><twig:Icon name="ticket" size="16" />{{ booking.reference }}</span>
+        </div>
+    </div>
+    <div class="trip-row-side">
+        <span class="price-tag booking-price">{{ booking.totalPriceCents|dh }} <small>payé</small></span>
+        <span class="trip-state booking-state" data-state="{{ state }}">{{ state }}</span>
+        {% if booking.refundCents is not null %}
+            <span class="booking-refund">Remboursé {{ booking.refundCents|dh }}</span>
+        {% endif %}
+    </div>
+</li>

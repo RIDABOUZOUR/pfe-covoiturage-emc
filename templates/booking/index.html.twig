@@ -1,0 +1,46 @@
+{% extends 'base.html.twig' %}
+
+{% block title %}Mes réservations · {{ parent() }}{% endblock %}
+
+{% block body %}
+    <div class="page-header">
+        <div>
+            <h1>Mes réservations</h1>
+            <p>Vos places réservées, leur état et leurs remboursements.</p>
+        </div>
+    </div>
+
+    <nav class="tabs" aria-label="Mes réservations">
+        <a href="{{ path('app_my_bookings') }}" {% if tab == 'upcoming' %}aria-current="page"{% endif %}><twig:Icon name="calendar" size="18" />À venir</a>
+        <a href="{{ path('app_my_bookings', {onglet: 'historique'}) }}" {% if tab == 'history' %}aria-current="page"{% endif %}><twig:Icon name="history" size="18" />Historique</a>
+    </nav>
+
+    {% if bookings is empty %}
+        {% if tab == 'upcoming' %}
+            <twig:EmptyState icon="ticket" title="Aucune réservation à venir.">
+                <p class="muted">Cherchez un trajet entre deux villes, même des étapes intermédiaires.</p>
+                <a class="btn" href="{{ path('app_search') }}"><twig:Icon name="search" size="18" />Rechercher un trajet</a>
+            </twig:EmptyState>
+        {% else %}
+            <twig:EmptyState icon="history" title="Aucune réservation dans votre historique." />
+        {% endif %}
+    {% else %}
+        <ul class="bookings trip-list">
+            {% for booking in bookings %}
+                <twig:BookingRow :booking="booking" />
+            {% endfor %}
+        </ul>
+    {% endif %}
+
+    {% if tab == 'history' and pages > 1 %}
+        <nav aria-label="Pages de l'historique" class="pagination">
+            {% if page > 1 %}
+                <a class="btn btn-secondary btn-sm" href="{{ path('app_my_bookings', {onglet: 'historique', page: page - 1}) }}" rel="prev"><twig:Icon name="chevron-left" size="16" />Page précédente</a>
+            {% endif %}
+            <span>Page {{ page }} sur {{ pages }}</span>
+            {% if page < pages %}
+                <a class="btn btn-secondary btn-sm" href="{{ path('app_my_bookings', {onglet: 'historique', page: page + 1}) }}" rel="next">Page suivante<twig:Icon name="chevron-right" size="16" /></a>
+            {% endif %}
+        </nav>
+    {% endif %}
+{% endblock %}

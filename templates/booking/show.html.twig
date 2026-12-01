@@ -4,12 +4,15 @@
 
 {% block body %}
     {% set trip = booking.trip %}
+    <a class="back-link" href="{{ path('app_my_bookings') }}"><twig:Icon name="arrow-left" size="16" />Mes réservations</a>
+
     <div class="page-header">
         <div>
             <h1>Réservation <span class="booking-reference">{{ booking.reference }}</span></h1>
             <p><twig:Icon name="calendar" size="18" /> {{ trip.itinerary }}, le {{ trip.departureAt|format_datetime(pattern: 'EEEE d MMMM yyyy', locale: 'fr') }}</p>
         </div>
-        <span class="booking-status" data-status="{{ booking.status.value }}">{{ booking.status.label }}</span>
+        {% set state = booking_state(booking) %}
+        <span class="booking-status" data-state="{{ state }}">{{ state }}</span>
     </div>
 
     <div class="two-columns booking-layout">

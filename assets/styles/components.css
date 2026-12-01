@@ -128,12 +128,14 @@
     background: currentColor;
 }
 
-.trip-state[data-state='Annulé'] {
+.trip-state[data-state='Annulé'],
+.trip-state[data-state^='Annulée'] {
     background: var(--color-danger-tint);
     color: var(--color-danger);
 }
 
-.trip-state[data-state='Effectué'] {
+.trip-state[data-state='Effectué'],
+.trip-state[data-state='Effectuée'] {
     background: var(--color-paper);
     color: var(--color-muted);
 }

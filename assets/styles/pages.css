@@ -590,7 +590,7 @@
     font-weight: 700;
 }
 
-.booking-status:not([data-status='confirmed']) {
+.booking-status:not([data-state='Confirmée']) {
     background: var(--color-paper);
     color: var(--color-muted);
 }
@@ -624,4 +624,12 @@
 
 .test-cards {
     margin: 0;
+}
+
+/* Mes réservations (US-21). */
+.booking-refund {
+    color: var(--color-success);
+    font-size: var(--text-sm);
+    font-weight: 600;
+    white-space: nowrap;
 }

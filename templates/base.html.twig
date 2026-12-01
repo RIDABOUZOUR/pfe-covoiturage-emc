@@ -48,6 +48,9 @@
                             <twig:Icon name="search" size="18" />Rechercher
                         </a>
                         {% if app.user %}
+                            <a class="nav-link" href="{{ path('app_my_bookings') }}" {% if route in ['app_my_bookings', 'app_booking_show'] %}aria-current="page"{% endif %}>
+                                <twig:Icon name="ticket" size="18" />Mes réservations
+                            </a>
                             {% if is_granted('IS_DRIVER') %}
                                 <a class="nav-link" href="{{ path('app_trip_new') }}" {% if route == 'app_trip_new' %}aria-current="page"{% endif %}>
                                     <twig:Icon name="plus" size="18" />Publier un trajet

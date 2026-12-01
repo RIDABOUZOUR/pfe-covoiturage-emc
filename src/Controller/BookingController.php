@@ -17,6 +17,7 @@ use App\Domain\Trip\TripStatus;
 use App\Entity\Booking;
 use App\Entity\Trip;
 use App\Entity\User;
+use App\Repository\BookingRepository;
 use App\Security\Voter\BookingVoter;
 use Psr\Clock\ClockInterface;
 use Symfony\Bridge\Doctrine\Attribute\MapEntity;
@@ -38,8 +39,36 @@ use Symfony\Component\Uid\Uuid;
 #[IsGranted('IS_AUTHENTICATED')]
 final class BookingController extends AbstractController
 {
+    private const PER_PAGE = 10;
+
     public function __construct(private readonly PortionQuoter $quoter, private readonly ClockInterface $clock)
     {
+    }
+
+    /**
+     * US-21 : mes réservations. « À venir » : confirmées dont je ne suis pas descendu ; l'historique : le reste.
+     */
+    #[Route('/mes-reservations', name: 'app_my_bookings', methods: ['GET'])]
+    public function index(Request $request, BookingRepository $bookings, #[CurrentUser] User $user): Response
+    {
+        $now = $this->clock->now();
+
+        if ('historique' !== $request->query->getString('onglet')) {
+            return $this->render('booking/index.html.twig', [
+                'tab' => 'upcoming',
+                'bookings' => $bookings->findUpcomingForPassenger($user, $now),
+            ]);
+        }
+
+        $pages = max(1, (int) ceil($bookings->countHistoryForPassenger($user, $now) / self::PER_PAGE));
+        $page = min($pages, max(1, $request->query->getInt('page', 1)));
+
+        return $this->render('booking/index.html.twig', [
+            'tab' => 'history',
+            'bookings' => $bookings->findHistoryForPassenger($user, $now, $page, self::PER_PAGE),
+            'page' => $page,
+            'pages' => $pages,
+        ]);
     }
 
     #[Route('/trajets/{id}/reserver', name: 'app_booking_new', requirements: ['id' => '\d+'], methods: ['GET', 'POST'])]
