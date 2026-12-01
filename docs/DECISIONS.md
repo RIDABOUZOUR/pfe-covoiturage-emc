@@ -715,10 +715,10 @@ Les plus récentes en bas.
 ### Distance et durée enregistrées
 - **Décision** : à la publication (US-08) et à la modification des étapes (US-11), la distance de chaque tronçon, les sommes sur le trajet (`distance_m`, `duration_s`) et les tracés mis bout à bout (`route_geometry`, GeoJSON pour US-29) sont enregistrés.
 - **Hors du verrou** : l'itinéraire est calculé avant la transaction. Aucune demande HTTP n'a lieu sous le verrou PESSIMISTIC_WRITE d'EditTrip, qui bloquerait les réservations.
-- **Jamais bloquant** : si un seul tronçon manque (panne, pas d'itinéraire, ville sans position), rien n'est enregistré et le trajet est publié normalement, sans distance. US-30 ajoutera l'estimation à vol d'oiseau × 1,3.
-- **Modification** : un itinéraire reconstruit est recalculé. S'il ne peut pas l'être, l'ancienne distance est effacée plutôt que de rester fausse. Un simple décalage d'horaire ne recalcule rien.
+- **Jamais bloquant** : si un seul tronçon manque (panne, pas d'itinéraire, ville sans position), rien n'est enregistré et le trajet est publié normalement, sans distance. *Remplacé par US-30* : un tronçon en panne ou sans itinéraire est estimé à vol d'oiseau × 1,3 ; seule une ville sans position laisse le trajet sans distance.
+- **Modification** : un itinéraire reconstruit est recalculé. S'il ne peut pas l'être, l'ancienne distance est effacée plutôt que de rester fausse (depuis US-30, elle est remplacée par une estimation). Un simple décalage d'horaire ne recalcule rien.
 - **Affichage** : « 461 km par la route, environ 5 h 10 de conduite » sur la fiche du trajet, la distance dans l'espace conducteur, et la distance de chaque tronçon. Rien quand elle est inconnue.
-- **Hypothèse** : les trajets de démonstration ne sont pas recalculés, pour ne pas envoyer une rafale de demandes au serveur public. Ils restent sans distance jusqu'à US-30.
+- **Hypothèse** : les trajets de démonstration ne sont pas recalculés, pour ne pas envoyer une rafale de demandes au serveur public. Ils restent sans distance tant que `app:trips:route` (US-29) n'a pas été lancée.
 
 ### Fenêtre des limiteurs : 2 secondes (correction, US-27 et US-28)
 - **Bug constaté** pendant la vérification manuelle d'US-28 : deux demandes à OSRM sont parties à 0,44 s d'écart, malgré la limite d'une par seconde.
@@ -743,7 +743,7 @@ Les plus récentes en bas.
 - **Ville sans position** : ignorée sur la carte. Sans deux étapes placées, pas de carte.
 
 ### Sans tracé routier
-- **Décision** : quand le trajet n'a pas de tracé enregistré (panne d'OSRM à la publication, trajet ancien), les étapes sont reliées par des lignes droites en pointillé, avec la note « Tracé routier indisponible ». US-30 ajoutera l'estimation de la distance.
+- **Décision** : quand le trajet n'a pas de tracé enregistré (panne d'OSRM à la publication, trajet ancien), les étapes sont reliées par des lignes droites en pointillé, avec la note « Tracé routier indisponible ». Depuis US-30, la distance y est estimée et la note renvoie au bandeau d'avertissement.
 - **Bug corrigé pendant la vérification** : le tracé absent était passé comme `null`, que le type Array des valeurs Stimulus refuse. La carte restait grise. Il est maintenant passé comme une liste vide, et un test le vérifie.
 
 ### Tracé simplifié
@@ -754,3 +754,33 @@ Les plus récentes en bas.
 - **Lancement à la main seulement** : ni `app:demo:load` ni le Scheduler ne la lancent, parce que chaque tronçon jamais vu est une demande au serveur public.
 - **Concurrence** : les demandes HTTP ont lieu avant le verrou. Le trajet est ensuite verrouillé et relu, et rien n'est écrit s'il a été modifié, annulé ou calculé entre-temps.
 - **Constaté** : sur les données de démonstration, 6 trajets ont été calculés avec 13 demandes, espacées d'environ 2,1 s, ce qui confirme la correction du limiteur.
+
+## 2026-12-01 : continuer à fonctionner sans les services de carte (US-30)
+
+### Estimation de secours
+- **Décision** : quand l'itinéraire d'un tronçon ne peut pas être calculé (OSRM en panne, pas d'itinéraire, erreur inattendue), sa distance est estimée à vol d'oiseau (formule de haversine, rayon terrestre moyen 6 371 008,8 m) × 1,3, arrondie au mètre (`DistanceEstimator`). Agadir → Essaouira : 121 km à vol d'oiseau, 157 km estimés.
+- **Pas de durée, pas de tracé** : une durée tirée d'une distance approximative serait trompeuse. La carte relie les étapes en pointillé (US-29).
+- **Jamais mise en cache** : l'estimation est faite par `RoutePlanner`, au-dessus du cache d'itinéraires. Une panne n'est pas conservée (US-28) ; la demande suivante réessaie donc OSRM.
+- **Ceinture de sécurité** : `RoutePlanner` attrape aussi toute erreur inattendue (cache, base), la journalise et passe à l'estimation. Publier ou suggérer les prix ne donne jamais de page d'erreur.
+- **Ville sans position** : rien à estimer. Le tronçon reste sans distance, et le prix est saisi à la main.
+
+### Prix suggéré sur estimation
+- **Décision** : le bouton « Suggérer les prix » propose aussi un prix pour un tronçon estimé, avec le même barème (0,70 DH par km), libellé « Suggéré : 95,00 DH (≈ 131 km, estimation à vol d'oiseau) ».
+- Le message du formulaire passe en avertissement : « certains prix sont estimés à vol d'oiseau. Vérifiez-les. » Le conducteur reste libre du prix.
+
+### Distance estimée enregistrée
+- **Décision** : le trajet et chaque tronçon ont une colonne `distance_estimated`. Un trajet dont un tronçon est estimé enregistre la somme des distances, marquée estimée, sans durée ni tracé.
+- **Bandeau** sur la fiche et dans l'espace conducteur : « Distance estimée à vol d'oiseau (≈ 289 km) : l'itinéraire routier n'a pas pu être calculé. Elle est approximative. » Les tronçons estimés sont marqués « ≈ » dans le tableau du conducteur.
+- **Rattrapage** : `app:trips:route` reprend aussi les trajets estimés. Quand OSRM répond, la vraie distance remplace l'estimation et l'indicateur repasse à faux. S'il échoue encore, le trajet garde son estimation et compte comme « sans itinéraire » ; la commande se termine en échec pour être relancée.
+
+### Fond de carte indisponible
+- **Décision** : à la première tuile en erreur, le contrôleur `trip-map` affiche « Fond de carte indisponible : le tracé et les étapes restent affichés. » Leaflet est servi par l'application (AssetMapper), pas par un CDN : seule la disparition des tuiles est possible.
+
+### Audit des services externes
+- **Nominatim** (US-27) : la route renvoie déjà un 503 en JSON, le bouton affiche le message, et la saisie manuelle reste possible.
+- **OSRM** (US-28) : erreurs HTTP transformées en panne par `OsrmRouter`, puis estimation (ci-dessus).
+- **Tuiles OpenStreetMap** : chargées par le navigateur, voir ci-dessus.
+- **Emails** : pas encore envoyés, rien à protéger pour l'instant.
+
+### Constaté à la vérification manuelle
+- Avec OSRM injoignable (`OSRM_URL` invalide, aucune vraie demande), Safi → El Jadida a été suggéré à 115 DH sur ≈ 162 km estimés et publié sans erreur. Une fois OSRM rétabli, `app:trips:route` a remplacé l'estimation par la distance routière (145 km, 1 h 39) en une seule demande. Sur ce tronçon côtier assez direct, le facteur 1,3 surestime d'environ 12 % : le conducteur est donc invité à vérifier le prix.

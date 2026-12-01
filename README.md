@@ -27,8 +27,9 @@ Un conducteur publie un trajet avec des étapes, par exemple Agadir → Essaouir
 | Back-office : bouton « Localiser » qui trouve la position d'une ville (Nominatim, avec cache et une demande par seconde) | US-27 |
 | Prix suggéré par tronçon selon la distance routière (OSRM, 0,70 DH par km), distance et durée du trajet enregistrées | US-28 |
 | Carte du trajet : tracé routier et étapes (Leaflet, tuiles OpenStreetMap), sur la fiche et dans l'espace conducteur | US-29 |
+| Sans service de carte : distance estimée à vol d'oiseau × 1,3 et signalée, prix suggéré sur estimation, jamais de page d'erreur | US-30 |
 
-Pas encore faits : l'estimation de secours sans service de carte (US-30) et les emails aux passagers.
+Pas encore faits : les emails aux passagers.
 
 ## Stack
 
@@ -160,6 +161,8 @@ Localisation des villes (US-27) : le bouton « Localiser » du back-office inter
 Prix suggérés (US-28) : le bouton « Suggérer les prix » du formulaire de trajet interroge le serveur OSRM public (`OSRM_URL`), une demande par tronçon jamais vu, une par seconde au plus. Les itinéraires sont conservés dans la table `route_cache`, et les tests n'appellent jamais OSRM.
 
 Carte des trajets (US-29) : les trajets de démonstration n'ont pas d'itinéraire, et leur carte relie donc les étapes en ligne droite. Pour afficher le tracé routier, lancez une fois `php bin/console app:trips:route` (ou `--dry-run` pour voir ce qui serait calculé). Cela prend environ 30 secondes, à raison d'une demande à OSRM toutes les 2 secondes.
+
+Sans service de carte (US-30) : si OSRM ne répond pas, la distance est estimée à vol d'oiseau × 1,3 et signalée par un bandeau. Relancez `php bin/console app:trips:route` quand le service est revenu pour la remplacer par la distance routière.
 
 `.env.example` pointe déjà vers MySQL sur `127.0.0.1:3307`. Pour recevoir les emails dans Mailpit, mettez `MAILER_DSN=smtp://127.0.0.1:1025` dans `.env` ou dans `.env.local`.
 
