@@ -374,13 +374,31 @@ Chaque story indique le **niveau** de l'énoncé (N1 à N4) et sa **priorité** 
 
 ---
 
+## 8. Notifications
+
+### US-31 : Être prévenu par email
+
+**En tant que** passager, **je veux** recevoir un email à chaque événement qui touche ma réservation, **afin de** ne rien manquer sans avoir à consulter le site.
+
+- Je reçois un email quand :
+  - ma réservation est confirmée : référence, portion, horaires, places, montant, véhicule et plaque, prénom et téléphone du conducteur ;
+  - les horaires sont décalés (US-11) : ancien et nouvel horaire de ma montée et de ma descente ;
+  - le conducteur annule le trajet (US-12) : motif éventuel, remboursement de 100 % ;
+  - j'annule ma réservation (US-22) : montant remboursé.
+- Seuls les passagers concernés sont prévenus : réservations confirmées, jamais une réservation déjà annulée.
+- Une panne du serveur d'emails ne bloque jamais la réservation ni l'annulation.
+
+*N2/N3 · S*
+
+---
+
 ## Questions à trancher : où les stories y répondent
 
 | Question de l'énoncé                                                                                     | Réponse                                                                                                                        | Story               |
 | ---------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------- | ------------------- |
 | Une place libérée à une étape intermédiaire peut-elle être revendue pour la suite du trajet ?        | Oui : une place n'est occupée que sur les tronçons réservés.                                                                | US-20               |
 | Comment se calcule le prix d'une portion de trajet ?                                                       | Somme des prix des tronçons couverts, figée à la réservation ; prix suggéré selon la distance routière.                  | US-09, US-15, US-28 |
-| Que se passe-t-il quand le conducteur modifie un horaire ou supprime une étape après des réservations ? | Étapes figées ; horaires décalables de 30 minutes au plus, avec email ; au-delà, annulation du trajet remboursée à 100 %. | US-11, US-12        |
+| Que se passe-t-il quand le conducteur modifie un horaire ou supprime une étape après des réservations ? | Étapes figées ; horaires décalables de 30 minutes au plus, avec email ; au-delà, annulation du trajet remboursée à 100 %. | US-11, US-12, US-31 |
 | Un passager peut-il réserver plusieurs places en une fois ?                                               | Oui, de 1 à 4, toutes ou aucune.                                                                                               | US-16               |
 | Qui note qui, et quand ?                                                                                   | Passager et conducteur se notent mutuellement, après le trajet effectué, sous 14 jours, un avis par réservation.             | US-24, US-25        |
 

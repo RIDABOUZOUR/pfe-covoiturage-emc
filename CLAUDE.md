@@ -1,6 +1,6 @@
 # Contexte
 PFE Challenge EMC, sujet 3 « Plateforme de covoiturage régional ». Rendu : mercredi 2 décembre 2026, 22h00 (Maroc).
-Spécifications métier : docs/PLAN.md (user stories US-01 à US-30). Énoncé : docs/enonce/. Diagrammes draw.io : docs/diagrams/.
+Spécifications métier : docs/PLAN.md (user stories US-01 à US-31). Énoncé : docs/enonce/. Diagrammes draw.io : docs/diagrams/.
 
 # Stack
 Symfony 7.4, PHP 8.5, MySQL 8.4, Doctrine ORM + migrations. Front : Twig + Turbo/Stimulus (AssetMapper, pas de Node).
