@@ -2,7 +2,6 @@
 
 namespace App\Domain\Trip;
 
-use App\Entity\Trip;
 use App\Entity\User;
 use App\Repository\TripRepository;
 use Psr\Clock\ClockInterface;
@@ -17,7 +16,7 @@ final readonly class SearchTrips
 {
     public function __construct(
         private TripRepository $trips,
-        private SegmentPricer $pricer,
+        private PortionQuoter $quoter,
         private ClockInterface $clock,
     ) {
     }
@@ -31,7 +30,7 @@ final readonly class SearchTrips
         $now = $this->clock->now();
 
         $matches = array_map(
-            fn (array $row): TripMatch => $this->match($row['trip'], $row['from'], $row['to'], $criteria->seats),
+            fn (array $row): TripMatch => new TripMatch($row['trip'], $this->quoter->quote($row['trip'], $row['from'], $row['to'], $criteria->seats)),
             $this->trips->searchBoardings($criteria, $now, $viewer),
         );
         if ([] !== $matches) {
@@ -39,17 +38,5 @@ final readonly class SearchTrips
         }
 
         return new SearchResult([], $this->trips->nextBoardingAfter($criteria, $criteria->dayEnd(), $now, $viewer));
-    }
-
-    private function match(Trip $trip, int $from, int $to, int $seats): TripMatch
-    {
-        $stops = $trip->getStops();
-        $price = $this->pricer->priceFor($trip, $from, $to);
-        $freeSeats = min(array_map(
-            static fn ($segment): int => $segment->getFreeSeats(),
-            array_slice($trip->getSegments(), $from, $to - $from),
-        ));
-
-        return new TripMatch($trip, $stops[$from], $stops[$to], $price, $price * $seats, $freeSeats);
     }
 }

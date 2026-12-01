@@ -58,10 +58,10 @@ final class SearchTripsTest extends KernelTestCase
 
         self::assertCount(1, $matches);
         self::assertSame($trip->getId(), $matches[0]->trip->getId());
-        self::assertSame('Essaouira', $matches[0]->boarding->getCity()->getName());
-        self::assertSame('10:00', $matches[0]->boarding->getDepartureAt()->format('H:i'));
-        self::assertSame('Safi', $matches[0]->alighting->getCity()->getName());
-        self::assertSame('12:00', $matches[0]->alighting->getArrivalAt()->format('H:i'));
+        self::assertSame('Essaouira', $matches[0]->quote->boarding->getCity()->getName());
+        self::assertSame('10:00', $matches[0]->quote->boarding->getDepartureAt()->format('H:i'));
+        self::assertSame('Safi', $matches[0]->quote->alighting->getCity()->getName());
+        self::assertSame('12:00', $matches[0]->quote->alighting->getArrivalAt()->format('H:i'));
         self::assertCount(4, $matches[0]->trip->getStops(), 'Le trajet garde toutes ses étapes.');
     }
 
@@ -106,8 +106,8 @@ final class SearchTripsTest extends KernelTestCase
         $onJuly2 = $this->search($this->agadir, $this->essaouira, '2026-07-02')->matches;
         $onJuly3 = $this->search($this->agadir, $this->essaouira, '2026-07-03')->matches;
 
-        self::assertSame(['2026-07-02 22:30'], array_map(static fn ($m): string => $m->boarding->getDepartureAt()->format('Y-m-d H:i'), $onJuly2));
-        self::assertSame(['2026-07-02 23:30'], array_map(static fn ($m): string => $m->boarding->getDepartureAt()->format('Y-m-d H:i'), $onJuly3));
+        self::assertSame(['2026-07-02 22:30'], array_map(static fn ($m): string => $m->quote->boarding->getDepartureAt()->format('Y-m-d H:i'), $onJuly2));
+        self::assertSame(['2026-07-02 23:30'], array_map(static fn ($m): string => $m->quote->boarding->getDepartureAt()->format('Y-m-d H:i'), $onJuly3));
     }
 
     public function testLesResultatsSontTriesParHeureDeMontee(): void
@@ -118,7 +118,7 @@ final class SearchTripsTest extends KernelTestCase
         $this->trip([[$this->agadir, self::DAY.' 09:00'], [$this->essaouira, self::DAY.' 12:00'], [$this->casablanca, self::DAY.' 16:00']]);
 
         $times = array_map(
-            static fn ($match): string => $match->boarding->getDepartureAt()->format('H:i'),
+            static fn ($match): string => $match->quote->boarding->getDepartureAt()->format('H:i'),
             $this->search($this->essaouira, $this->casablanca)->matches,
         );
 
@@ -144,9 +144,9 @@ final class SearchTripsTest extends KernelTestCase
 
         $match = $this->search($this->essaouira, $this->casablanca, seats: 2)->matches[0];
 
-        self::assertSame(20_000, $match->priceCents, 'Deux tronçons à 100 DH.');
-        self::assertSame(40_000, $match->totalCents);
-        self::assertSame(2, $match->freeSeats, 'Minimum des places libres sur Essaouira → Safi (3) et Safi → Casablanca (2).');
+        self::assertSame(20_000, $match->quote->priceCents, 'Deux tronçons à 100 DH.');
+        self::assertSame(40_000, $match->quote->totalCents);
+        self::assertSame(2, $match->quote->freeSeats, 'Minimum des places libres sur Essaouira → Safi (3) et Safi → Casablanca (2).');
     }
 
     public function testLesTrajetsDuConducteurConnecteSontExclus(): void

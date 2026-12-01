@@ -27,13 +27,13 @@
                     {% for match in result.matches %}
                         <li class="search-result" data-trip="{{ match.trip.id }}">
                             <strong class="portion">
-                                {{ match.boarding.city.name }} {{ match.boarding.departureAt|date('H:i') }}
-                                → {{ match.alighting.city.name }} {{ match.alighting.arrivalAt|date('H:i') }}
+                                {{ match.quote.boarding.city.name }} {{ match.quote.boarding.departureAt|date('H:i') }}
+                                → {{ match.quote.alighting.city.name }} {{ match.quote.alighting.arrivalAt|date('H:i') }}
                             </strong>
                             <small class="itinerary">{{ match.trip.itinerary }}</small>
-                            <span class="price">{{ match.priceCents|dh }} par place
-                                {%- if criteria.seats > 1 %} · {{ match.totalCents|dh }} pour {{ criteria.seats }} places{% endif %}</span>
-                            <span class="free-seats">{{ match.freeSeats }} {{ match.freeSeats > 1 ? 'places restantes' : 'place restante' }}</span>
+                            <span class="price">{{ match.quote.priceCents|dh }} par place
+                                {%- if criteria.seats > 1 %} · {{ match.quote.totalCents|dh }} pour {{ criteria.seats }} places{% endif %}</span>
+                            <span class="free-seats">{{ match.quote.freeSeats }} {{ match.quote.freeSeats > 1 ? 'places restantes' : 'place restante' }}</span>
                             <span class="driver">avec {{ match.trip.driver.firstName }} · <span class="rating">Pas encore d'avis</span></span>
                         </li>
                     {% endfor %}
