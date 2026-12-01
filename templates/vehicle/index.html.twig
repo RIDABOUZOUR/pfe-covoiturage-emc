@@ -3,41 +3,53 @@
 {% block title %}Mes véhicules · {{ parent() }}{% endblock %}
 
 {% block body %}
-    <h1>Mes véhicules</h1>
+    <div class="page-header">
+        <div>
+            <h1>Mes véhicules</h1>
+            <p>Un véhicule qui a servi à des trajets est archivé plutôt que supprimé.</p>
+        </div>
+        <div class="page-actions">
+            <a class="btn" href="{{ path('app_vehicle_new') }}"><twig:Icon name="plus" size="18" />Ajouter un véhicule</a>
+        </div>
+    </div>
 
     {% if vehicles is empty %}
-        <p>Vous n'avez encore aucun véhicule. Enregistrez-en un pour devenir conducteur.</p>
+        <twig:EmptyState icon="car" title="Vous n'avez encore aucun véhicule.">
+            <p class="muted">Enregistrez-en un pour devenir conducteur.</p>
+        </twig:EmptyState>
     {% else %}
-        <table>
-            <thead>
-                <tr>
-                    <th scope="col">Véhicule</th>
-                    <th scope="col">Couleur</th>
-                    <th scope="col">Immatriculation</th>
-                    <th scope="col">Places passagers</th>
-                    <th scope="col"><span class="visually-hidden">Actions</span></th>
-                </tr>
-            </thead>
-            <tbody>
-                {% for vehicle in vehicles %}
-                    <tr data-vehicle="{{ vehicle.id }}">
-                        <td>{{ vehicle.brand }} {{ vehicle.model }}</td>
-                        <td>{{ vehicle.color }}</td>
-                        <td>{{ vehicle.plate }}</td>
-                        <td>{{ vehicle.seats }}</td>
-                        <td>
-                            <a href="{{ path('app_vehicle_edit', {id: vehicle.id}) }}">Modifier</a>
-                            <form method="post" action="{{ path('app_vehicle_delete', {id: vehicle.id}) }}"
-                                  data-turbo-confirm="Supprimer le véhicule {{ vehicle.plate }} ?">
-                                <input type="hidden" name="_token" value="{{ csrf_token('delete-vehicle-' ~ vehicle.id) }}">
-                                <button type="submit">Supprimer</button>
-                            </form>
-                        </td>
+        <div class="table-scroll">
+            <table class="vehicles-table">
+                <thead>
+                    <tr>
+                        <th scope="col">Véhicule</th>
+                        <th scope="col">Couleur</th>
+                        <th scope="col">Immatriculation</th>
+                        <th scope="col">Places passagers</th>
+                        <th scope="col"><span class="visually-hidden">Actions</span></th>
                     </tr>
-                {% endfor %}
-            </tbody>
-        </table>
+                </thead>
+                <tbody>
+                    {% for vehicle in vehicles %}
+                        <tr data-vehicle="{{ vehicle.id }}">
+                            <td><span class="vehicle-name"><twig:Icon name="car" size="18" />{{ vehicle.brand }} {{ vehicle.model }}</span></td>
+                            <td>{{ vehicle.color }}</td>
+                            <td><span class="plate">{{ vehicle.plate }}</span></td>
+                            <td>{{ vehicle.seats }}</td>
+                            <td>
+                                <div class="row-actions">
+                                    <a class="btn btn-ghost btn-sm" href="{{ path('app_vehicle_edit', {id: vehicle.id}) }}"><twig:Icon name="pencil" size="16" />Modifier</a>
+                                    <form method="post" action="{{ path('app_vehicle_delete', {id: vehicle.id}) }}"
+                                          data-turbo-confirm="Supprimer le véhicule {{ vehicle.plate }} ?">
+                                        <input type="hidden" name="_token" value="{{ csrf_token('delete-vehicle-' ~ vehicle.id) }}">
+                                        <button type="submit" class="btn-danger btn-sm"><twig:Icon name="trash" size="16" />Supprimer</button>
+                                    </form>
+                                </div>
+                            </td>
+                        </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
     {% endif %}
-
-    <p><a href="{{ path('app_vehicle_new') }}">Ajouter un véhicule</a></p>
 {% endblock %}

@@ -3,12 +3,18 @@
 {% block title %}Ajouter un véhicule · {{ parent() }}{% endblock %}
 
 {% block body %}
-    <h1>Ajouter un véhicule</h1>
-
-    {% if not is_granted('IS_DRIVER') %}
-        <p>Enregistrez votre premier véhicule pour devenir conducteur et publier vos trajets.
-            Vous restez passager avec le même compte.</p>
+    {% if is_granted('IS_DRIVER') %}
+        <a class="back-link" href="{{ path('app_vehicle_index') }}"><twig:Icon name="arrow-left" size="16" />Mes véhicules</a>
     {% endif %}
 
-    {{ include('vehicle/_form.html.twig', {button_label: 'Enregistrer le véhicule'}) }}
+    <div class="form-panel">
+        <h1>Ajouter un véhicule</h1>
+
+        {% if not is_granted('IS_DRIVER') %}
+            <p class="muted">Enregistrez votre premier véhicule pour devenir conducteur et publier vos trajets.
+                Vous restez passager avec le même compte.</p>
+        {% endif %}
+
+        {{ include('vehicle/_form.html.twig', {button_label: 'Enregistrer le véhicule'}) }}
+    </div>
 {% endblock %}

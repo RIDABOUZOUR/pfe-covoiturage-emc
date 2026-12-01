@@ -3,88 +3,119 @@
 {% block title %}{{ trip.itinerary }} · {{ parent() }}{% endblock %}
 
 {% block body %}
-    <h1>{{ trip.itinerary }}</h1>
-    <p>le {{ trip.departureAt|format_datetime(pattern: 'EEEE d MMMM yyyy', locale: 'fr') }}</p>
+    <a class="back-link" href="{{ path('app_search') }}"><twig:Icon name="arrow-left" size="16" />Rechercher un trajet</a>
+
+    <div class="page-header">
+        <div>
+            <twig:Itinerary tag="h1" :stops="trip.stops|map(s => s.city.name)" />
+            <p><twig:Icon name="calendar" size="18" /> le {{ trip.departureAt|format_datetime(pattern: 'EEEE d MMMM yyyy', locale: 'fr') }}</p>
+        </div>
+    </div>
 
     {% if banner %}
-        <p class="trip-banner" role="status">{{ banner }}</p>
+        <p class="notice notice-warning trip-banner" role="status"><twig:Icon name="ban" />{{ banner }}</p>
     {% endif %}
     {% if app.user and app.user.id == trip.driver.id %}
-        <p class="own-trip">C'est votre trajet. <a href="{{ path('app_driver_trip_show', {id: trip.id}) }}">Le gérer</a></p>
+        <p class="notice notice-info own-trip"><twig:Icon name="info" /><span>C'est votre trajet. <a href="{{ path('app_driver_trip_show', {id: trip.id}) }}">Le gérer</a></span></p>
     {% endif %}
 
-    <section aria-labelledby="driver">
-        <h2 id="driver">Conducteur et véhicule</h2>
-        <p class="driver">{{ trip.driver.publicName }} · <span class="rating">Pas encore d'avis</span></p>
-        <p class="vehicle">{{ trip.vehicle.brand }} {{ trip.vehicle.model }}, {{ trip.vehicle.color|lower }}</p>
-    </section>
-
-    <section aria-labelledby="stops">
-        <h2 id="stops">Étapes et prix par tronçon</h2>
-        <table class="trip-segments">
-            <thead>
-                <tr>
-                    <th scope="col">Tronçon</th>
-                    <th scope="col">Horaires</th>
-                    <th scope="col">Prix par place</th>
-                </tr>
-            </thead>
-            <tbody>
-                {% for segment in trip.segments %}
-                    <tr data-segment="{{ segment.position }}">
-                        <th scope="row">{{ segment.fromStop.city.name }} → {{ segment.toStop.city.name }}</th>
-                        <td>{{ segment.fromStop.departureAt|date('H:i') }} → {{ segment.toStop.arrivalAt|date('H:i') }}</td>
-                        <td>{{ segment.priceCents|dh }}</td>
-                    </tr>
-                {% endfor %}
-            </tbody>
-        </table>
-        <p class="full-price">Trajet complet : {{ trip_price(trip)|dh }} par place.</p>
-    </section>
-
-    {% if boarding_options is not empty %}
-        <section aria-labelledby="portion">
-            <h2 id="portion">Votre portion</h2>
-            <form method="get" action="{{ path('app_trip_show', {id: trip.id}) }}" class="portion-form" data-controller="portion-select">
-                <div>
-                    <label for="montee">Montée</label>
-                    <select id="montee" name="montee" data-portion-select-target="boarding" data-action="portion-select#update">
-                        {% for position in boarding_options %}
-                            {% set stop = trip.stops[position] %}
-                            <option value="{{ position }}" {% if position == from %}selected{% endif %}>{{ stop.city.name }} ({{ stop.departureAt|date('H:i') }})</option>
-                        {% endfor %}
-                    </select>
+    <div class="two-columns trip-layout">
+        <div>
+            <section aria-labelledby="stops">
+                <div class="section-title">
+                    <twig:Icon name="route" />
+                    <h2 id="stops">Étapes et prix par tronçon</h2>
                 </div>
-                <div>
-                    <label for="descente">Descente</label>
-                    <select id="descente" name="descente" data-portion-select-target="alighting">
-                        {% for stop in trip.stops|slice(1) %}
-                            {% set valid = stop.position > from %}
-                            <option value="{{ stop.position }}" {% if stop.position == to and valid %}selected{% endif %} {% if not valid %}disabled hidden{% endif %}>{{ stop.city.name }} ({{ stop.arrivalAt|date('H:i') }})</option>
-                        {% endfor %}
-                    </select>
+                <div class="panel">
+                    {{ include('trip/_route_stops.html.twig', {from: quote ? quote.boarding.position : null, to: quote ? quote.alighting.position : null}) }}
                 </div>
-                <div>
-                    <label for="places">Places</label>
-                    <input type="number" id="places" name="places" min="1" max="{{ max_seats }}" value="{{ seats }}">
-                </div>
-                <button type="submit">Voir le prix</button>
-            </form>
 
-            {% if portion_error %}
-                <p class="portion-error" role="alert">{{ portion_error }}</p>
-            {% elseif quote %}
-                <p class="quote">
-                    <strong>{{ quote.boarding.city.name }} {{ quote.boarding.departureAt|date('H:i') }} → {{ quote.alighting.city.name }} {{ quote.alighting.arrivalAt|date('H:i') }}</strong>
-                    · <span class="price">{{ quote.priceCents|dh }} par place
-                        {%- if quote.seats > 1 %} · {{ quote.totalCents|dh }} pour {{ quote.seats }} places{% endif %}</span>
-                    · <span class="free-seats">{{ quote.freeSeats }} {{ quote.freeSeats > 1 ? 'places restantes' : 'place restante' }}</span>
-                </p>
-                {% if not quote.hasEnoughSeats %}
-                    <p class="not-enough-seats" role="alert">Plus assez de places sur cette portion.</p>
-                {% endif %}
-                {# US-15 : bouton « Réserver ». #}
+                <div class="table-scroll segments-table">
+                    <table class="trip-segments">
+                        <thead>
+                            <tr>
+                                <th scope="col">Tronçon</th>
+                                <th scope="col">Horaires</th>
+                                <th scope="col">Prix par place</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {% for segment in trip.segments %}
+                                <tr data-segment="{{ segment.position }}">
+                                    <th scope="row">{{ segment.fromStop.city.name }} → {{ segment.toStop.city.name }}</th>
+                                    <td>{{ segment.fromStop.departureAt|date('H:i') }} → {{ segment.toStop.arrivalAt|date('H:i') }}</td>
+                                    <td>{{ segment.priceCents|dh }}</td>
+                                </tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+                <p class="full-price muted">Trajet complet : {{ trip_price(trip)|dh }} par place.</p>
+            </section>
+        </div>
+
+        <aside class="trip-aside">
+            {% if boarding_options is not empty %}
+                <section class="panel portion-panel" aria-labelledby="portion">
+                    <h2 id="portion" class="panel-title">Votre portion</h2>
+                    <form method="get" action="{{ path('app_trip_show', {id: trip.id}) }}" class="portion-form" data-controller="portion-select">
+                        <div class="field">
+                            <label for="montee">Montée</label>
+                            <select id="montee" name="montee" data-portion-select-target="boarding" data-action="portion-select#update">
+                                {% for position in boarding_options %}
+                                    {% set stop = trip.stops[position] %}
+                                    <option value="{{ position }}" {% if position == from %}selected{% endif %}>{{ stop.city.name }} ({{ stop.departureAt|date('H:i') }})</option>
+                                {% endfor %}
+                            </select>
+                        </div>
+                        <div class="field">
+                            <label for="descente">Descente</label>
+                            <select id="descente" name="descente" data-portion-select-target="alighting">
+                                {% for stop in trip.stops|slice(1) %}
+                                    {% set valid = stop.position > from %}
+                                    <option value="{{ stop.position }}" {% if stop.position == to and valid %}selected{% endif %} {% if not valid %}disabled hidden{% endif %}>{{ stop.city.name }} ({{ stop.arrivalAt|date('H:i') }})</option>
+                                {% endfor %}
+                            </select>
+                        </div>
+                        <div class="field">
+                            <label for="places">Places</label>
+                            <input type="number" id="places" name="places" min="1" max="{{ max_seats }}" value="{{ seats }}">
+                        </div>
+                        <button type="submit" class="btn btn-secondary">Voir le prix</button>
+                    </form>
+
+                    {% if portion_error %}
+                        <p class="notice notice-danger portion-error" role="alert"><twig:Icon name="alert-triangle" />{{ portion_error }}</p>
+                    {% elseif quote %}
+                        <div class="quote">
+                            <strong class="quote-portion">{{ quote.boarding.city.name }} {{ quote.boarding.departureAt|date('H:i') }} → {{ quote.alighting.city.name }} {{ quote.alighting.arrivalAt|date('H:i') }}</strong>
+                            <span class="quote-sep"> · </span>
+                            <span class="price"><b class="price-amount">{{ quote.priceCents|dh }}</b> par place
+                                {%- if quote.seats > 1 %} · {{ quote.totalCents|dh }} pour {{ quote.seats }} places{% endif %}</span>
+                            <span class="quote-sep"> · </span>
+                            <span class="free-seats"><twig:Icon name="users" size="16" />{{ quote.freeSeats }} {{ quote.freeSeats > 1 ? 'places restantes' : 'place restante' }}</span>
+                        </div>
+                        {% if not quote.hasEnoughSeats %}
+                            <p class="notice notice-danger not-enough-seats" role="alert"><twig:Icon name="alert-triangle" />Plus assez de places sur cette portion.</p>
+                        {% endif %}
+                        {# US-15 : bouton « Réserver ». #}
+                    {% endif %}
+                </section>
             {% endif %}
-        </section>
-    {% endif %}
+
+            <section class="panel" aria-labelledby="driver">
+                <h2 id="driver" class="panel-title">Conducteur et véhicule</h2>
+                <dl class="facts">
+                    <div>
+                        <dt>Conducteur</dt>
+                        <dd class="driver">{{ trip.driver.publicName }} · <span class="rating">Pas encore d'avis</span></dd>
+                    </div>
+                    <div>
+                        <dt>Véhicule</dt>
+                        <dd class="vehicle">{{ trip.vehicle.brand }} {{ trip.vehicle.model }}, {{ trip.vehicle.color|lower }}</dd>
+                    </div>
+                </dl>
+            </section>
+        </aside>
+    </div>
 {% endblock %}

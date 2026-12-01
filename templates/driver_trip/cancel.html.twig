@@ -3,21 +3,24 @@
 {% block title %}Annuler {{ trip.itinerary }} · {{ parent() }}{% endblock %}
 
 {% block body %}
-    <p><a href="{{ path('app_driver_trip_show', {id: trip.id}) }}">← Retour au trajet</a></p>
+    <a class="back-link" href="{{ path('app_driver_trip_show', {id: trip.id}) }}"><twig:Icon name="arrow-left" size="16" />Retour au trajet</a>
 
-    <h1>Annuler {{ trip.itinerary }}</h1>
-    <p>Départ le {{ trip.departureAt|format_datetime(pattern: 'EEEE d MMMM yyyy à HH:mm', locale: 'fr') }}.</p>
+    <div class="form-panel form-panel--danger">
+        <h1>Annuler {{ trip.itinerary }}</h1>
+        <p class="muted">Départ le {{ trip.departureAt|format_datetime(pattern: 'EEEE d MMMM yyyy à HH:mm', locale: 'fr') }}.</p>
 
-    <ul class="cancel-consequences">
-        <li>Toutes les réservations seront annulées et remboursées à 100 %, et chaque passager sera prévenu par email.</li>
-        <li>Le trajet disparaîtra des recherches.</li>
-        <li>Vous aurez {{ cancelled_after }} {{ cancelled_after > 1 ? 'trajets annulés, affichés' : 'trajet annulé, affiché' }} sur votre profil public.</li>
-    </ul>
+        <ul class="cancel-consequences">
+            <li><twig:Icon name="banknote" size="18" /><span>Toutes les réservations seront annulées et remboursées à 100 %, et chaque passager sera prévenu par email.</span></li>
+            <li><twig:Icon name="search" size="18" /><span>Le trajet disparaîtra des recherches.</span></li>
+            <li><twig:Icon name="ban" size="18" /><span>Vous aurez {{ cancelled_after }} {{ cancelled_after > 1 ? 'trajets annulés, affichés' : 'trajet annulé, affiché' }} sur votre profil public.</span></li>
+        </ul>
 
-    {{ form_start(form, {attr: {novalidate: 'novalidate'}}) }}
-        {{ form_row(form.reason) }}
-        <button type="submit">Annuler le trajet</button>
-    {{ form_end(form) }}
-
-    <p><a href="{{ path('app_driver_trip_show', {id: trip.id}) }}">Garder le trajet</a></p>
+        {{ form_start(form, {attr: {novalidate: 'novalidate'}}) }}
+            {{ form_row(form.reason) }}
+            <div class="form-actions">
+                <button type="submit" class="btn-danger-solid">Annuler le trajet</button>
+                <a class="btn btn-ghost" href="{{ path('app_driver_trip_show', {id: trip.id}) }}">Garder le trajet</a>
+            </div>
+        {{ form_end(form) }}
+    </div>
 {% endblock %}

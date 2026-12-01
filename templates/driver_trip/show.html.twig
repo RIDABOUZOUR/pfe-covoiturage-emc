@@ -3,62 +3,81 @@
 {% block title %}{{ trip.itinerary }} · {{ parent() }}{% endblock %}
 
 {% block body %}
-    <p><a href="{{ path('app_driver_trips') }}">← Mes trajets</a></p>
+    <a class="back-link" href="{{ path('app_driver_trips') }}"><twig:Icon name="arrow-left" size="16" />Mes trajets</a>
 
-    <h1>{{ trip.itinerary }}</h1>
-    <p>
-        <span class="trip-state">{{ trip_state(trip) }}</span>
-        · le {{ trip.departureAt|format_datetime(pattern: 'EEEE d MMMM yyyy', locale: 'fr') }}
-        · {{ trip.vehicle }}
-        · {{ trip.totalSeats }} {{ trip.totalSeats > 1 ? 'places proposées' : 'place proposée' }}
-    </p>
+    {% set state = trip_state(trip) %}
+    <div class="page-header">
+        <div>
+            <twig:Itinerary tag="h1" :stops="trip.stops|map(s => s.city.name)" />
+            <p class="trip-summary">
+                <span class="trip-state" data-state="{{ state }}">{{ state }}</span>
+                · le {{ trip.departureAt|format_datetime(pattern: 'EEEE d MMMM yyyy', locale: 'fr') }}
+                · {{ trip.vehicle }}
+                · {{ trip.totalSeats }} {{ trip.totalSeats > 1 ? 'places proposées' : 'place proposée' }}
+            </p>
+        </div>
+        {% if is_granted('TRIP_EDIT', trip) or is_granted('TRIP_CANCEL', trip) %}
+            <div class="page-actions trip-actions">
+                {% if is_granted('TRIP_EDIT', trip) %}<a class="btn btn-secondary" href="{{ path('app_driver_trip_edit', {id: trip.id}) }}"><twig:Icon name="pencil" size="18" />Modifier le trajet</a>{% endif %}
+                {% if is_granted('TRIP_CANCEL', trip) %}<a class="btn btn-danger" href="{{ path('app_driver_trip_cancel', {id: trip.id}) }}"><twig:Icon name="ban" size="18" />Annuler le trajet</a>{% endif %}
+            </div>
+        {% endif %}
+    </div>
+
     {% if trip.cancelledAt %}
-        <p class="trip-cancelled">Annulé le {{ trip.cancelledAt|format_datetime(pattern: 'd MMMM yyyy à HH:mm', locale: 'fr') }}
-            {%- if trip.cancellationReason %} · motif : {{ trip.cancellationReason }}{% endif %}</p>
-    {% endif %}
-    {% if is_granted('TRIP_EDIT', trip) or is_granted('TRIP_CANCEL', trip) %}
-        <p class="trip-actions">
-            {% if is_granted('TRIP_EDIT', trip) %}<a href="{{ path('app_driver_trip_edit', {id: trip.id}) }}">Modifier le trajet</a>{% endif %}
-            {% if is_granted('TRIP_CANCEL', trip) %}<a href="{{ path('app_driver_trip_cancel', {id: trip.id}) }}">Annuler le trajet</a>{% endif %}
-        </p>
+        <p class="notice notice-danger trip-cancelled"><twig:Icon name="ban" /><span>Annulé le {{ trip.cancelledAt|format_datetime(pattern: 'd MMMM yyyy à HH:mm', locale: 'fr') }}
+            {%- if trip.cancellationReason %} · motif : {{ trip.cancellationReason }}{% endif %}</span></p>
     {% endif %}
 
-    <section aria-labelledby="segments">
-        <h2 id="segments">Tronçons et places restantes</h2>
-        <table class="trip-segments">
-            <thead>
-                <tr>
-                    <th scope="col">Tronçon</th>
-                    <th scope="col">Horaires</th>
-                    <th scope="col">Prix par place</th>
-                    <th scope="col">Places offertes</th>
-                    <th scope="col">Réservées</th>
-                    <th scope="col">Restantes</th>
-                </tr>
-            </thead>
-            <tbody>
-                {% for segment in trip.segments %}
-                    <tr data-segment="{{ segment.position }}">
-                        <th scope="row">{{ segment.fromStop.city.name }} → {{ segment.toStop.city.name }}</th>
-                        <td>{{ segment.fromStop.departureAt|date('H:i') }} → {{ segment.toStop.arrivalAt|date('H:i') }}</td>
-                        <td>{{ segment.priceCents|dh }}</td>
-                        <td>{{ segment.capacity }}</td>
-                        <td>{{ segment.seatsBooked }}</td>
-                        <td class="free-seats">{{ segment.freeSeats }}</td>
+    <section class="section-first" aria-labelledby="segments">
+        <div class="section-title">
+            <twig:Icon name="users" />
+            <h2 id="segments">Tronçons et places restantes</h2>
+        </div>
+        <div class="table-scroll">
+            <table class="trip-segments">
+                <thead>
+                    <tr>
+                        <th scope="col">Tronçon</th>
+                        <th scope="col">Horaires</th>
+                        <th scope="col">Prix par place</th>
+                        <th scope="col">Places offertes</th>
+                        <th scope="col">Réservées</th>
+                        <th scope="col">Restantes</th>
                     </tr>
-                {% endfor %}
-            </tbody>
-        </table>
+                </thead>
+                <tbody>
+                    {% for segment in trip.segments %}
+                        <tr data-segment="{{ segment.position }}">
+                            <th scope="row">{{ segment.fromStop.city.name }} → {{ segment.toStop.city.name }}</th>
+                            <td>{{ segment.fromStop.departureAt|date('H:i') }} → {{ segment.toStop.arrivalAt|date('H:i') }}</td>
+                            <td>{{ segment.priceCents|dh }}</td>
+                            <td>{{ segment.capacity }}</td>
+                            <td>{{ segment.seatsBooked }}</td>
+                            <td><span class="free-seats{{ segment.freeSeats == 0 ? ' is-full' : '' }}">{{ segment.freeSeats }}</span></td>
+                        </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
     </section>
 
-    <section aria-labelledby="prices">
-        <h2 id="prices">Prix par portion</h2>
-        {{ include('trip/_price_grid.html.twig') }}
+    <section class="section" aria-labelledby="prices">
+        <div class="section-title">
+            <twig:Icon name="banknote" />
+            <h2 id="prices">Prix par portion</h2>
+        </div>
+        <div class="table-scroll">
+            {{ include('trip/_price_grid.html.twig') }}
+        </div>
     </section>
 
-    <section aria-labelledby="passengers">
-        <h2 id="passengers">Passagers</h2>
+    <section class="section" aria-labelledby="passengers">
+        <div class="section-title">
+            <twig:Icon name="user" />
+            <h2 id="passengers">Passagers</h2>
+        </div>
         {# US-15 : nom, portion, nombre de places et téléphone de chaque passager. #}
-        <p class="passengers-empty">Aucune réservation pour l'instant.</p>
+        <twig:EmptyState icon="users" title="Aucune réservation pour l'instant." class="passengers-empty" />
     </section>
 {% endblock %}

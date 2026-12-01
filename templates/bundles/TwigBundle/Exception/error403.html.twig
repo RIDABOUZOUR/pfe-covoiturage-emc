@@ -3,7 +3,10 @@
 {% block title %}Accès refusé · {{ parent() }}{% endblock %}
 
 {% block body %}
-    <h1>Accès refusé</h1>
-    <p>Cette page ne vous concerne pas : vous ne pouvez agir que sur vos propres trajets, véhicules et réservations.</p>
-    <p><a href="{{ path('app_home') }}">Retour à l'accueil</a></p>
+    <div class="error-page">
+        <span class="empty-state-icon"><twig:Icon name="shield" size="28" /></span>
+        <h1>Accès refusé</h1>
+        <p>Cette page ne vous concerne pas : vous ne pouvez agir que sur vos propres trajets, véhicules et réservations.</p>
+        <a class="btn" href="{{ path('app_home') }}">Retour à l'accueil</a>
+    </div>
 {% endblock %}

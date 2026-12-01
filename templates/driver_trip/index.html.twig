@@ -3,26 +3,38 @@
 {% block title %}Mes trajets · {{ parent() }}{% endblock %}
 
 {% block body %}
-    <h1>Mes trajets</h1>
-    <p class="cancelled-count">Trajets annulés : {{ cancelled }}</p>
+    <div class="page-header">
+        <div>
+            <h1>Mes trajets</h1>
+            <p class="cancelled-count">Trajets annulés : {{ cancelled }}</p>
+        </div>
+        {% if is_granted('IS_DRIVER') %}
+            <div class="page-actions">
+                <a class="btn" href="{{ path('app_trip_new') }}"><twig:Icon name="plus" size="18" />Publier un trajet</a>
+            </div>
+        {% endif %}
+    </div>
 
-    <nav aria-label="Mes trajets">
-        <a href="{{ path('app_driver_trips') }}" {% if tab == 'upcoming' %}aria-current="page"{% endif %}>À venir</a>
-        <a href="{{ path('app_driver_trips', {onglet: 'historique'}) }}" {% if tab == 'history' %}aria-current="page"{% endif %}>Historique</a>
+    <nav class="tabs" aria-label="Mes trajets">
+        <a href="{{ path('app_driver_trips') }}" {% if tab == 'upcoming' %}aria-current="page"{% endif %}><twig:Icon name="calendar" size="18" />À venir</a>
+        <a href="{{ path('app_driver_trips', {onglet: 'historique'}) }}" {% if tab == 'history' %}aria-current="page"{% endif %}><twig:Icon name="history" size="18" />Historique</a>
     </nav>
 
     {% if trips is empty %}
-        <p>{{ tab == 'upcoming' ? 'Aucun trajet à venir.' : 'Aucun trajet dans votre historique.' }}</p>
+        {% if tab == 'upcoming' %}
+            <twig:EmptyState icon="route" title="Aucun trajet à venir.">
+                {% if is_granted('IS_DRIVER') %}
+                    <p class="muted">Publiez un trajet : il apparaîtra aussitôt dans les recherches des passagers.</p>
+                    <a class="btn" href="{{ path('app_trip_new') }}"><twig:Icon name="plus" size="18" />Publier un trajet</a>
+                {% endif %}
+            </twig:EmptyState>
+        {% else %}
+            <twig:EmptyState icon="history" title="Aucun trajet dans votre historique." />
+        {% endif %}
     {% else %}
-        <ul class="trips">
+        <ul class="trips trip-list">
             {% for trip in trips %}
-                <li class="trip" data-trip="{{ trip.id }}">
-                    <a href="{{ path('app_driver_trip_show', {id: trip.id}) }}"><strong>{{ trip.itinerary }}</strong></a>
-                    <span>le {{ trip.departureAt|format_datetime(pattern: 'EEEE d MMMM yyyy à HH:mm', locale: 'fr') }}</span>
-                    <span>{{ trip.totalSeats }} {{ trip.totalSeats > 1 ? 'places' : 'place' }}</span>
-                    <span>{{ trip_price(trip)|dh }} le trajet complet</span>
-                    <span class="trip-state">{{ trip_state(trip) }}</span>
-                </li>
+                <twig:TripRow :trip="trip" href="{{ path('app_driver_trip_show', {id: trip.id}) }}" :withYear="true" :showState="true" />
             {% endfor %}
         </ul>
     {% endif %}
@@ -30,11 +42,11 @@
     {% if tab == 'history' and pages > 1 %}
         <nav aria-label="Pages de l'historique" class="pagination">
             {% if page > 1 %}
-                <a href="{{ path('app_driver_trips', {onglet: 'historique', page: page - 1}) }}" rel="prev">Page précédente</a>
+                <a class="btn btn-secondary btn-sm" href="{{ path('app_driver_trips', {onglet: 'historique', page: page - 1}) }}" rel="prev"><twig:Icon name="chevron-left" size="16" />Page précédente</a>
             {% endif %}
             <span>Page {{ page }} sur {{ pages }}</span>
             {% if page < pages %}
-                <a href="{{ path('app_driver_trips', {onglet: 'historique', page: page + 1}) }}" rel="next">Page suivante</a>
+                <a class="btn btn-secondary btn-sm" href="{{ path('app_driver_trips', {onglet: 'historique', page: page + 1}) }}" rel="next">Page suivante<twig:Icon name="chevron-right" size="16" /></a>
             {% endif %}
         </nav>
     {% endif %}

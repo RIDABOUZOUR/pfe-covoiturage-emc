@@ -3,10 +3,13 @@
 {% block title %}Publier un trajet · {{ parent() }}{% endblock %}
 
 {% block body %}
-    <h1>Publier un trajet</h1>
-
-    <p>Indiquez le départ, les étapes intermédiaires et l'arrivée, dans l'ordre, avec leurs horaires
-        (heure du Maroc). Pour chaque étape après le départ, fixez le prix par place du tronçon qui y mène.</p>
+    <div class="page-header">
+        <div>
+            <h1>Publier un trajet</h1>
+            <p>Indiquez le départ, les étapes intermédiaires et l'arrivée, dans l'ordre, avec leurs horaires
+                (heure du Maroc). Pour chaque étape après le départ, fixez le prix par place du tronçon qui y mène.</p>
+        </div>
+    </div>
 
     {{ include('trip/_form.html.twig', {submit_label: 'Publier le trajet'}) }}
 {% endblock %}

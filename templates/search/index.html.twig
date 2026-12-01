@@ -3,39 +3,60 @@
 {% block title %}Rechercher un trajet · {{ parent() }}{% endblock %}
 
 {% block body %}
-    <h1>Rechercher un trajet</h1>
+    <div class="page-header">
+        <div>
+            <h1>Rechercher un trajet</h1>
+            <p>Les villes peuvent être des étapes : vous ne payez que votre portion.</p>
+        </div>
+    </div>
 
-    {{ include('search/_form.html.twig') }}
+    <div class="search-panel">
+        {{ include('search/_form.html.twig') }}
+    </div>
 
     {% if result is not null %}
-        <section aria-labelledby="results">
-            <h2 id="results">
+        <section class="section" aria-labelledby="results">
+            <h2 id="results" class="results-title">
                 {{ criteria.from.name }} → {{ criteria.to.name }},
                 le {{ criteria.date|format_datetime(pattern: 'EEEE d MMMM yyyy', locale: 'fr', timezone: 'Africa/Casablanca') }}
             </h2>
 
             {% if result.matches is empty %}
-                <p class="no-result">Aucun trajet ce jour-là.</p>
-                {% if result.nextBoardingAt %}
-                    <p class="next-boarding">Prochain trajet disponible :
-                        <a href="{{ path('app_search', {depart: criteria.from.id, arrivee: criteria.to.id, date: result.nextBoardingAt|date('Y-m-d'), places: criteria.seats}) }}">
-                            le {{ result.nextBoardingAt|format_datetime(pattern: 'EEEE d MMMM yyyy', locale: 'fr') }}</a>
-                    </p>
-                {% endif %}
+                <div class="empty-state">
+                    <span class="empty-state-icon"><twig:Icon name="calendar" size="28" /></span>
+                    <p class="empty-state-title no-result">Aucun trajet ce jour-là.</p>
+                    {% if result.nextBoardingAt %}
+                        <p class="next-boarding">Prochain trajet disponible :
+                            <a href="{{ path('app_search', {depart: criteria.from.id, arrivee: criteria.to.id, date: result.nextBoardingAt|date('Y-m-d'), places: criteria.seats}) }}">
+                                le {{ result.nextBoardingAt|format_datetime(pattern: 'EEEE d MMMM yyyy', locale: 'fr') }}</a>
+                        </p>
+                    {% else %}
+                        <p class="muted">Aucun trajet à venir sur cette liaison pour l'instant. Essayez une ville voisine.</p>
+                    {% endif %}
+                </div>
             {% else %}
-                <ul class="search-results">
+                <p class="results-count muted">{{ result.matches|length }} {{ result.matches|length > 1 ? 'trajets trouvés' : 'trajet trouvé' }}</p>
+                <ul class="search-results trip-list">
                     {% for match in result.matches %}
-                        <li class="search-result" data-trip="{{ match.trip.id }}">
-                            <strong class="portion">
-                                {{ match.quote.boarding.city.name }} {{ match.quote.boarding.departureAt|date('H:i') }}
-                                → {{ match.quote.alighting.city.name }} {{ match.quote.alighting.arrivalAt|date('H:i') }}
-                            </strong>
-                            <small class="itinerary">{{ match.trip.itinerary }}</small>
-                            <span class="price">{{ match.quote.priceCents|dh }} par place
-                                {%- if criteria.seats > 1 %} · {{ match.quote.totalCents|dh }} pour {{ criteria.seats }} places{% endif %}</span>
-                            <span class="free-seats">{{ match.quote.freeSeats }} {{ match.quote.freeSeats > 1 ? 'places restantes' : 'place restante' }}</span>
-                            <span class="driver">avec {{ match.trip.driver.publicName }} · <span class="rating">Pas encore d'avis</span></span>
-                            <a href="{{ path('app_trip_show', {id: match.trip.id, montee: match.quote.boarding.position, descente: match.quote.alighting.position, places: criteria.seats}) }}">Voir le trajet</a>
+                        {% set quote = match.quote %}
+                        <li class="search-result trip-row" data-trip="{{ match.trip.id }}">
+                            <div class="trip-row-main">
+                                <strong class="portion itinerary-line">
+                                    <span class="itinerary-stop">{{ quote.boarding.city.name }} <time>{{ quote.boarding.departureAt|date('H:i') }}</time></span>
+                                    <span class="itinerary-arrow">→</span>
+                                    <span class="itinerary-stop">{{ quote.alighting.city.name }} <time>{{ quote.alighting.arrivalAt|date('H:i') }}</time></span>
+                                </strong>
+                                <small class="itinerary">{{ match.trip.itinerary }}</small>
+                                <div class="trip-row-meta">
+                                    <span class="free-seats"><twig:Icon name="users" size="16" />{{ quote.freeSeats }} {{ quote.freeSeats > 1 ? 'places restantes' : 'place restante' }}</span>
+                                    <span class="driver"><twig:Icon name="user" size="16" />avec {{ match.trip.driver.publicName }} · <span class="rating">Pas encore d'avis</span></span>
+                                </div>
+                            </div>
+                            <div class="trip-row-side">
+                                <span class="price"><b class="price-amount">{{ quote.priceCents|dh }}</b> par place
+                                    {%- if criteria.seats > 1 %} · {{ quote.totalCents|dh }} pour {{ criteria.seats }} places{% endif %}</span>
+                                <a class="btn btn-secondary btn-sm" href="{{ path('app_trip_show', {id: match.trip.id, montee: quote.boarding.position, descente: quote.alighting.position, places: criteria.seats}) }}">Voir le trajet</a>
+                            </div>
                         </li>
                     {% endfor %}
                 </ul>

@@ -1,0 +1,549 @@
+/* Styles propres à une page ou à une famille de pages. */
+
+/* Accueil : la recherche est l'action principale, elle tient le haut de page. */
+.hero {
+    display: grid;
+    gap: var(--space-5);
+    padding: var(--space-6);
+    border-radius: var(--radius-md);
+    background: var(--color-route);
+    color: #fff;
+}
+
+.hero h1 {
+    margin-bottom: var(--space-2);
+    font-size: var(--text-3xl);
+    letter-spacing: -0.025em;
+}
+
+.hero p {
+    margin: 0;
+    color: rgb(255 255 255 / 85%);
+}
+
+.hero strong {
+    color: #fff;
+}
+
+.hero-search {
+    padding: var(--space-4);
+    border-radius: var(--radius-md);
+    background: var(--color-surface);
+    color: var(--color-ink);
+    box-shadow: var(--shadow-raised);
+}
+
+@media (max-width: 40rem) {
+    .hero {
+        padding: var(--space-5) var(--space-4);
+    }
+
+    .hero h1 {
+        font-size: var(--text-2xl);
+    }
+}
+
+/* Formulaire de recherche : départ et arrivée reliés par le tracé, puis date, places, bouton. */
+.search-panel {
+    padding: var(--space-4);
+    border: 1px solid var(--color-line);
+    border-radius: var(--radius-md);
+    background: var(--color-surface);
+}
+
+.search-form {
+    display: grid;
+    grid-template-columns: minmax(0, 2fr) minmax(9rem, 1fr) 6rem auto;
+    gap: var(--space-3);
+    align-items: end;
+}
+
+.search-form > .form-errors {
+    grid-column: 1 / -1;
+    margin-bottom: 0;
+}
+
+.search-form-route {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: var(--space-3);
+}
+
+.search-field {
+    margin: 0;
+}
+
+.search-field--from,
+.search-field--to {
+    position: relative;
+}
+
+.search-field--from select,
+.search-field--to select {
+    padding-left: 2rem;
+}
+
+.search-field--from::before,
+.search-field--to::before {
+    content: '';
+    position: absolute;
+    left: 0.8rem;
+    bottom: 1.05rem;
+    z-index: 1;
+    width: 0.625rem;
+    height: 0.625rem;
+    border: 2px solid var(--color-route);
+    border-radius: 50%;
+    background: var(--color-surface);
+    pointer-events: none;
+}
+
+.search-field--to::before {
+    background: var(--color-route);
+}
+
+.search-field:has(.field-errors) select,
+.search-field:has(.field-errors) input {
+    border-color: var(--color-danger);
+}
+
+.search-submit {
+    min-width: 9rem;
+}
+
+@media (max-width: 56rem) {
+    .search-form {
+        grid-template-columns: 1fr 1fr;
+    }
+
+    .search-form-route {
+        grid-column: 1 / -1;
+    }
+
+    .search-submit {
+        grid-column: 1 / -1;
+    }
+}
+
+@media (max-width: 30rem) {
+    .search-form-route {
+        grid-template-columns: 1fr;
+    }
+}
+
+/* Résultats de recherche. */
+.results-title {
+    font-size: var(--text-xl);
+}
+
+.results-count {
+    margin-bottom: var(--space-3);
+}
+
+.search-result {
+    grid-template-columns: minmax(0, 1fr) auto;
+}
+
+.search-result .portion {
+    font-size: var(--text-lg);
+}
+
+.search-result .portion time {
+    color: var(--color-route);
+}
+
+.search-result .itinerary {
+    color: var(--color-muted);
+}
+
+.search-result .price {
+    color: var(--color-muted);
+    font-size: var(--text-sm);
+    text-align: right;
+}
+
+.price-amount {
+    display: block;
+    color: var(--color-ink);
+    font-size: var(--text-lg);
+    font-variant-numeric: tabular-nums;
+    white-space: nowrap;
+}
+
+.rating {
+    color: var(--color-muted);
+    font-style: italic;
+}
+
+.next-boarding a {
+    font-weight: 600;
+}
+
+@media (max-width: 40rem) {
+    .search-result .trip-row-side {
+        grid-column: 1 / -1;
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        text-align: left;
+    }
+
+    .search-result .price {
+        text-align: left;
+    }
+}
+
+.trip-list .search-result {
+    grid-template-columns: minmax(0, 1fr) auto;
+}
+
+/* Fiche d'un trajet. */
+.page-header h1.itinerary-line {
+    font-size: var(--text-2xl);
+}
+
+.page-header h1 .itinerary-stop::before {
+    width: 0.7rem;
+    height: 0.7rem;
+    margin-top: -0.35rem;
+    border-width: 3px;
+}
+
+.page-header h1 .itinerary-stop {
+    padding-left: 1.15rem;
+}
+
+.page-header h1 .itinerary-arrow {
+    width: 2.5rem;
+    height: 3px;
+    background: var(--color-route);
+}
+
+.page-header p .icon {
+    color: var(--color-route);
+}
+
+.trip-layout > div > section > .panel {
+    margin-bottom: var(--space-4);
+}
+
+.segments-table {
+    margin-bottom: var(--space-2);
+}
+
+.trip-aside {
+    display: grid;
+    gap: var(--space-4);
+    position: sticky;
+    top: calc(var(--header-height) + var(--space-4));
+}
+
+.trip-aside .notice {
+    margin-top: var(--space-4);
+}
+
+.portion-form {
+    display: grid;
+    grid-template-columns: 6rem 1fr;
+    gap: 0 var(--space-3);
+}
+
+.portion-form .field:nth-of-type(-n + 2) {
+    grid-column: 1 / -1;
+}
+
+.portion-form button {
+    align-self: end;
+    margin-bottom: var(--space-4);
+}
+
+.quote {
+    display: grid;
+    gap: var(--space-2);
+    margin-top: var(--space-2);
+    padding: var(--space-4);
+    border-radius: var(--radius-sm);
+    background: var(--color-route-tint);
+}
+
+.quote-sep {
+    display: none;
+}
+
+.quote .price {
+    color: var(--color-ink-soft);
+}
+
+.quote .price-amount {
+    font-size: var(--text-xl);
+}
+
+.quote .free-seats {
+    display: inline-flex;
+    align-items: center;
+    gap: var(--space-1);
+    color: var(--color-route);
+    font-weight: 600;
+}
+
+.notice + .two-columns,
+.notice + .notice {
+    margin-top: var(--space-4);
+}
+
+.trip-banner,
+.own-trip {
+    margin-bottom: var(--space-5);
+}
+
+@media (max-width: 56rem) {
+    .trip-aside {
+        position: static;
+    }
+}
+
+/* Formulaires en panneau : authentification, véhicule, annulation. */
+.form-panel h1 {
+    font-size: var(--text-xl);
+}
+
+.auth-panel {
+    margin-inline: auto;
+    margin-top: var(--space-4);
+}
+
+.auth-switch {
+    margin: var(--space-5) 0 0;
+    padding-top: var(--space-4);
+    border-top: 1px solid var(--color-line);
+    text-align: center;
+}
+
+.btn-block {
+    width: 100%;
+}
+
+.form-panel--danger {
+    border-top: 4px solid var(--color-danger);
+}
+
+.cancel-consequences {
+    display: grid;
+    gap: var(--space-3);
+    margin: var(--space-4) 0 var(--space-5);
+    padding: 0;
+    list-style: none;
+}
+
+.cancel-consequences li {
+    display: flex;
+    gap: var(--space-3);
+}
+
+.cancel-consequences .icon {
+    margin-top: 0.15em;
+    color: var(--color-danger);
+}
+
+/* Formulaire d'un trajet : les étapes forment une ligne verticale. */
+.trip-form {
+    max-width: 48rem;
+}
+
+.form-section {
+    margin-bottom: var(--space-5);
+    padding: var(--space-5);
+    border: 1px solid var(--color-line);
+    border-radius: var(--radius-md);
+    background: var(--color-surface);
+}
+
+.form-section-title {
+    display: flex;
+    align-items: center;
+    gap: var(--space-2);
+    margin-bottom: var(--space-4);
+}
+
+.form-section-title .icon {
+    color: var(--color-route);
+}
+
+.trip-stops {
+    margin-bottom: var(--space-4);
+}
+
+.trip-stop {
+    position: relative;
+    margin: 0;
+    padding: 0 0 var(--space-5) var(--space-6);
+    border: 0;
+    min-width: 0;
+}
+
+.trip-stop::before {
+    content: '';
+    position: absolute;
+    left: 0.4rem;
+    top: 0.35rem;
+    width: 0.875rem;
+    height: 0.875rem;
+    border: 3px solid var(--color-route);
+    border-radius: 50%;
+    background: var(--color-surface);
+    z-index: 1;
+}
+
+.trip-stop:first-child::before,
+.trip-stop:last-child::before {
+    background: var(--color-route);
+}
+
+.trip-stop:not(:last-child)::after {
+    content: '';
+    position: absolute;
+    left: calc(0.4rem + 0.4375rem - 1.5px);
+    top: 1rem;
+    bottom: 0;
+    width: 3px;
+    background: var(--color-route);
+}
+
+.trip-stop legend {
+    float: left;
+    width: 100%;
+    margin-bottom: var(--space-2);
+    padding: 0;
+    font-weight: 700;
+}
+
+.trip-stop-fields {
+    clear: both;
+    display: grid;
+    grid-template-columns: minmax(0, 1.3fr) minmax(0, 1.2fr) minmax(0, 1fr);
+    gap: 0 var(--space-3);
+}
+
+.trip-stop-fields .field {
+    margin-bottom: var(--space-2);
+}
+
+.planned-at {
+    display: flex;
+    align-items: center;
+    gap: var(--space-1);
+    margin: 0 0 var(--space-2);
+    color: var(--color-warning-ink);
+    font-size: var(--text-sm);
+    font-weight: 600;
+}
+
+.trip-stop-remove {
+    color: var(--color-danger);
+}
+
+.trip-stop-remove:hover {
+    background: var(--color-danger-tint);
+    color: var(--color-danger);
+}
+
+.trip-locked {
+    max-width: 48rem;
+    margin-bottom: var(--space-5);
+}
+
+@media (max-width: 40rem) {
+    .form-section {
+        padding: var(--space-4);
+    }
+
+    .trip-stop {
+        padding-left: var(--space-5);
+    }
+
+    .trip-stop-fields {
+        grid-template-columns: minmax(0, 1fr);
+    }
+}
+
+/* Espace conducteur. */
+.trip-summary {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--space-1) var(--space-2);
+}
+
+.trip-cancelled {
+    margin-bottom: var(--space-5);
+}
+
+.section-first {
+    margin-top: 0;
+}
+
+.free-seats.is-full {
+    color: var(--color-danger);
+    font-weight: 700;
+}
+
+.trip-prices td,
+.trip-prices th {
+    text-align: right;
+    white-space: nowrap;
+}
+
+.trip-prices th:first-child {
+    text-align: left;
+}
+
+.trip-prices td:not([data-portion$='-0']) {
+    font-variant-numeric: tabular-nums;
+}
+
+/* Véhicules. */
+.vehicle-name {
+    display: inline-flex;
+    align-items: center;
+    gap: var(--space-2);
+    font-weight: 600;
+}
+
+.vehicle-name .icon {
+    color: var(--color-route);
+}
+
+.plate {
+    display: inline-block;
+    padding: 0.125rem var(--space-2);
+    border: 1px solid var(--color-line-strong);
+    border-radius: 4px;
+    background: var(--color-paper);
+    font-weight: 700;
+    letter-spacing: 0.04em;
+    white-space: nowrap;
+}
+
+.row-actions {
+    display: flex;
+    justify-content: flex-end;
+    gap: var(--space-2);
+}
+
+.row-actions form {
+    margin: 0;
+}
+
+/* Page d'erreur. */
+.error-page {
+    display: grid;
+    justify-items: center;
+    gap: var(--space-3);
+    max-width: 32rem;
+    margin: var(--space-7) auto;
+    text-align: center;
+}
+
+.error-page p {
+    margin: 0 0 var(--space-3);
+}

@@ -3,9 +3,10 @@
 {% block title %}Modifier un véhicule · {{ parent() }}{% endblock %}
 
 {% block body %}
-    <h1>Modifier {{ vehicle }}</h1>
+    <a class="back-link" href="{{ path('app_vehicle_index') }}"><twig:Icon name="arrow-left" size="16" />Retour à mes véhicules</a>
 
-    {{ include('vehicle/_form.html.twig', {button_label: 'Enregistrer les modifications'}) }}
-
-    <p><a href="{{ path('app_vehicle_index') }}">Retour à mes véhicules</a></p>
+    <div class="form-panel">
+        <h1>Modifier {{ vehicle }}</h1>
+        {{ include('vehicle/_form.html.twig', {button_label: 'Enregistrer les modifications', cancel_path: path('app_vehicle_index')}) }}
+    </div>
 {% endblock %}

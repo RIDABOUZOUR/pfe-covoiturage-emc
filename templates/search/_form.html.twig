@@ -1,9 +1,11 @@
 {# Formulaire de recherche (US-13), sur l'accueil et sur la page de résultats. Variable : form. #}
 {{ form_start(form, {attr: {class: 'search-form', novalidate: 'novalidate'}}) }}
     {{ form_errors(form) }}
-    {{ form_row(form.depart) }}
-    {{ form_row(form.arrivee) }}
-    {{ form_row(form.date) }}
-    {{ form_row(form.places) }}
-    <button type="submit">Rechercher</button>
+    <div class="search-form-route">
+        {{ form_row(form.depart, {row_attr: {class: 'search-field search-field--from'}}) }}
+        {{ form_row(form.arrivee, {row_attr: {class: 'search-field search-field--to'}}) }}
+    </div>
+    {{ form_row(form.date, {row_attr: {class: 'search-field'}}) }}
+    {{ form_row(form.places, {row_attr: {class: 'search-field search-field--seats'}}) }}
+    <button type="submit" class="search-submit"><twig:Icon name="search" size="18" />Rechercher</button>
 {{ form_end(form) }}

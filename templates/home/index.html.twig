@@ -1,37 +1,38 @@
 {% extends 'base.html.twig' %}
 
 {% block body %}
-    <h1>Covoiturage régional</h1>
+    <section class="hero" aria-labelledby="hero-title">
+        <div class="hero-text">
+            <h1 id="hero-title">Covoiturage régional</h1>
+            {% if app.user %}
+                <p>Bonjour {{ app.user.firstName }}. Connecté en tant que <strong>{{ app.user.fullName }}</strong>.
+                    {{ is_granted('IS_DRIVER') ? 'Vous êtes passager et conducteur.' : 'Vous êtes passager.' }}</p>
+            {% else %}
+                <p>Trouvez un trajet entre les villes de la région, ou proposez le vôtre. Montez et descendez aux étapes qui vous arrangent.</p>
+            {% endif %}
+        </div>
 
-    {% if app.user %}
-        <p>Connecté en tant que <strong>{{ app.user.fullName }}</strong>.</p>
-        <p>{{ is_granted('IS_DRIVER') ? 'Vous êtes passager et conducteur.' : 'Vous êtes passager.' }}</p>
-    {% else %}
-        <p>Trouvez un trajet entre les villes de la région, ou proposez le vôtre.</p>
-    {% endif %}
-
-    <section aria-labelledby="search">
-        <h2 id="search">Rechercher un trajet</h2>
-        {{ include('search/_form.html.twig', {form: search}) }}
+        <div class="hero-search">
+            <h2 id="search" class="visually-hidden">Rechercher un trajet</h2>
+            {{ include('search/_form.html.twig', {form: search}) }}
+        </div>
     </section>
 
-    <section aria-labelledby="upcoming-trips">
-        <h2 id="upcoming-trips">Prochains trajets</h2>
+    <section class="section" aria-labelledby="upcoming-trips">
+        <div class="section-title">
+            <twig:Icon name="route" />
+            <h2 id="upcoming-trips">Prochains trajets</h2>
+        </div>
         {% if trips is empty %}
-            <p>Aucun trajet à venir pour le moment.</p>
+            <twig:EmptyState icon="route" title="Aucun trajet à venir pour le moment.">
+                {% if is_granted('IS_DRIVER') %}
+                    <a class="btn" href="{{ path('app_trip_new') }}"><twig:Icon name="plus" size="18" />Publier un trajet</a>
+                {% endif %}
+            </twig:EmptyState>
         {% else %}
-            <ul class="trips">
+            <ul class="trips trip-list">
                 {% for trip in trips %}
-                    <li class="trip" data-trip="{{ trip.id }}">
-                        <strong>{{ trip.origin.city.name }} → {{ trip.destination.city.name }}</strong>
-                        {% if trip.stops|length > 2 %}
-                            <span>via {{ trip.stops|slice(1, trip.stops|length - 2)|map(s => s.city.name)|join(', ') }}</span>
-                        {% endif %}
-                        <span>le {{ trip.departureAt|format_datetime(pattern: 'EEEE d MMMM à HH:mm', locale: 'fr') }}</span>
-                        <span>{{ trip.totalSeats }} {{ trip.totalSeats > 1 ? 'places' : 'place' }}</span>
-                        <span>{{ trip_price(trip)|dh }} le trajet complet</span>
-                        <span>avec {{ trip.driver.firstName }}</span>
-                    </li>
+                    <twig:TripRow :trip="trip" href="{{ path('app_trip_show', {id: trip.id}) }}" :showDriver="true" />
                 {% endfor %}
             </ul>
         {% endif %}

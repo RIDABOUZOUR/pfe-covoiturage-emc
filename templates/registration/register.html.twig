@@ -3,16 +3,24 @@
 {% block title %}Créer un compte · {{ parent() }}{% endblock %}
 
 {% block body %}
-    <h1>Créer un compte</h1>
+    <div class="form-panel auth-panel">
+        <h1>Créer un compte</h1>
+        <p class="muted">Un seul compte pour voyager comme passager et, plus tard, proposer vos trajets.</p>
 
-    {{ form_start(form, {attr: {novalidate: 'novalidate'}}) }}
-        {{ form_row(form.email) }}
-        {{ form_row(form.plainPassword) }}
-        {{ form_row(form.firstName) }}
-        {{ form_row(form.lastName) }}
-        {{ form_row(form.phone) }}
-        <button type="submit">Créer mon compte</button>
-    {{ form_end(form) }}
+        {{ form_start(form, {attr: {novalidate: 'novalidate'}}) }}
+            {{ form_errors(form) }}
+            {{ form_row(form.email) }}
+            {{ form_row(form.plainPassword) }}
+            <div class="form-grid">
+                {{ form_row(form.firstName) }}
+                {{ form_row(form.lastName) }}
+            </div>
+            {{ form_row(form.phone) }}
+            <div class="form-actions">
+                <button type="submit" class="btn-block">Créer mon compte</button>
+            </div>
+        {{ form_end(form) }}
 
-    <p>Déjà inscrit ? <a href="{{ path('app_login') }}">Se connecter</a></p>
+        <p class="auth-switch">Déjà inscrit ? <a href="{{ path('app_login') }}">Se connecter</a></p>
+    </div>
 {% endblock %}

@@ -1,0 +1,17 @@
+{#
+    Étapes d'un trajet, verticalement, reliées par la ligne du tracé.
+    Variables : trip ; from et to (facultatifs) mettent en évidence la portion choisie.
+#}
+<ol class="route-stops">
+    {% for stop in trip.stops %}
+        {% set in_portion = from is defined and to is defined and from is not null and stop.position >= from and stop.position <= to %}
+        <li class="route-stop{{ in_portion ? ' is-portion' : '' }}">
+            <time datetime="{{ stop.departureAt|date('c') }}">{{ stop.departureAt|date('H:i') }}</time>
+            <span class="route-stop-dot" aria-hidden="true"></span>
+            <span>
+                <span class="route-stop-city">{{ stop.city.name }}</span>
+                {% if loop.first %}<span class="route-stop-note">Départ</span>{% elseif loop.last %}<span class="route-stop-note">Arrivée</span>{% endif %}
+            </span>
+        </li>
+    {% endfor %}
+</ol>
