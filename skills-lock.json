@@ -1,0 +1,12 @@
+{
+  "version": 2,
+  "skills": {
+    "symfony-yoandev-frontend": {
+      "source": "yoanbernabeu/symfony-yoandev-skills",
+      "commit": "41e405edf7857c5bc0ed338d3bce8dd5e96c1d45",
+      "sourceType": "github",
+      "skillPath": "skills/symfony-yoandev-frontend/SKILL.md",
+      "computedHash": "5852f1da06acb7cf1f50637b79eba4b6c60a36a28b91d7cbfc84410f0890ac6c"
+    }
+  }
+}
