@@ -116,6 +116,12 @@
                         <dt>Véhicule</dt>
                         <dd class="vehicle">{{ trip.vehicle.brand }} {{ trip.vehicle.model }}, {{ trip.vehicle.color|lower }}</dd>
                     </div>
+                    {% if trip.distanceM is not null and trip.durationS is not null %}
+                        <div>
+                            <dt>Itinéraire</dt>
+                            <dd class="route-length">{{ trip.distanceM|km }} par la route, environ {{ trip.durationS|drive_time }} de conduite</dd>
+                        </div>
+                    {% endif %}
                 </dl>
             </section>
         </aside>

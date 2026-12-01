@@ -45,7 +45,7 @@ class Trip
     #[ORM\Column]
     private \DateTimeImmutable $departureAt;
 
-    /** Niveau 4 (OSRM) : distance, durée et tracé de l'itinéraire. */
+    /** US-28 (OSRM) : distance, durée et tracé de l'itinéraire, sommes des tronçons ; null si inconnus. */
     #[ORM\Column(nullable: true)]
     private ?int $distanceM = null;
 
@@ -230,6 +230,17 @@ class Trip
     public function getRouteGeometry(): ?string
     {
         return $this->routeGeometry;
+    }
+
+    /**
+     * US-28 : distance et durée par la route, et tracé en JSON ([[longitude, latitude], …]).
+     * Écrit par TripRouteCalculator ; null efface un itinéraire qui ne correspond plus aux étapes.
+     */
+    public function setRoute(?int $distanceM, ?int $durationS, ?string $geometry): void
+    {
+        $this->distanceM = $distanceM;
+        $this->durationS = $durationS;
+        $this->routeGeometry = $geometry;
     }
 
     public function getCreatedAt(): \DateTimeImmutable

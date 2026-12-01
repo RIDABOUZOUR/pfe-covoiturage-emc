@@ -12,7 +12,8 @@ use Symfony\Component\Validator\Validator\ValidatorInterface;
  * Publie un trajet (US-08) : il est visible dans les recherches dès l'enregistrement.
  *
  * Chaque étape après le départ crée le tronçon qui y mène, avec son prix et une capacité égale
- * aux places proposées.
+ * aux places proposées. La distance et la durée par la route sont enregistrées si elles ont pu être
+ * calculées (US-28) ; sinon le trajet est publié quand même.
  */
 final readonly class PublishTrip
 {
@@ -20,6 +21,7 @@ final readonly class PublishTrip
         private EntityManagerInterface $entityManager,
         private ValidatorInterface $validator,
         private ClockInterface $clock,
+        private TripRouteCalculator $routes,
     ) {
     }
 
@@ -40,11 +42,15 @@ final readonly class PublishTrip
             throw new VehicleNotAvailable();
         }
 
+        // US-28 : avant toute écriture, les demandes HTTP éventuelles ne retiennent rien en base.
+        $legs = $this->routes->legsFor($data);
+
         $trip = new Trip($driver, $vehicle, $data->seats, $this->clock->now());
         foreach (array_values($data->stops) as $i => $stop) {
             \assert(null !== $stop->city && null !== $stop->at);
             $trip->addStop($stop->city, $stop->at, 0 === $i ? null : $stop->priceCents);
         }
+        $this->routes->apply($trip, $legs);
 
         $this->entityManager->persist($trip);
         $this->entityManager->flush();

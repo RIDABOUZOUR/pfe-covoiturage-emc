@@ -14,6 +14,9 @@
                 · le {{ trip.departureAt|format_datetime(pattern: 'EEEE d MMMM yyyy', locale: 'fr') }}
                 · {{ trip.vehicle }}
                 · {{ trip.totalSeats }} {{ trip.totalSeats > 1 ? 'places proposées' : 'place proposée' }}
+                {% if trip.distanceM is not null and trip.durationS is not null %}
+                    · <span class="route-length">{{ trip.distanceM|km }}, environ {{ trip.durationS|drive_time }} de route</span>
+                {% endif %}
             </p>
         </div>
         {% if is_granted('TRIP_EDIT', trip) or is_granted('TRIP_CANCEL', trip) %}
@@ -49,7 +52,8 @@
                 <tbody>
                     {% for segment in trip.segments %}
                         <tr data-segment="{{ segment.position }}">
-                            <th scope="row">{{ segment.fromStop.city.name }} → {{ segment.toStop.city.name }}</th>
+                            <th scope="row">{{ segment.fromStop.city.name }} → {{ segment.toStop.city.name }}
+                                {%- if segment.distanceM is not null %} <span class="segment-distance">{{ segment.distanceM|km }}</span>{% endif %}</th>
                             <td>{{ segment.fromStop.departureAt|date('H:i') }} → {{ segment.toStop.arrivalAt|date('H:i') }}</td>
                             <td>{{ segment.priceCents|dh }}</td>
                             <td>{{ segment.capacity }}</td>

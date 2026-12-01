@@ -2,6 +2,7 @@
 
 namespace App\Domain\Trip;
 
+use App\Domain\Routing\RouteLeg;
 use App\Domain\Trip\Event\TripRescheduled;
 use App\Entity\Trip;
 use App\Entity\User;
@@ -19,6 +20,9 @@ use Symfony\Component\Validator\Validator\ValidatorInterface;
  * Sans réservation, tout est modifiable avec les règles de publication : l'itinéraire est reconstruit et
  * les horaires annoncés suivent. Dès la première réservation, seuls les horaires changent, chacun à
  * MAX_SHIFT_MINUTES au plus de son horaire annoncé ; TripRescheduled est alors déclenché.
+ *
+ * US-28 : un itinéraire reconstruit reçoit sa distance et sa durée, calculées avant la transaction pour
+ * ne jamais faire de demande HTTP sous le verrou. Un simple décalage d'horaire ne recalcule rien.
  */
 final readonly class EditTrip
 {
@@ -29,6 +33,7 @@ final readonly class EditTrip
         private ValidatorInterface $validator,
         private ClockInterface $clock,
         private EventDispatcherInterface $dispatcher,
+        private TripRouteCalculator $routes,
     ) {
     }
 
@@ -42,7 +47,10 @@ final readonly class EditTrip
      */
     public function __invoke(User $driver, Trip $trip, TripData $data): bool
     {
-        $previousTimes = $this->entityManager->wrapInTransaction(function () use ($driver, $trip, $data): ?array {
+        // Lu sans verrou : au pire, un itinéraire calculé pour rien (le trajet a été réservé entre-temps).
+        $legs = $trip->hasBookings() ? null : $this->routes->legsFor($data);
+
+        $previousTimes = $this->entityManager->wrapInTransaction(function () use ($driver, $trip, $data, $legs): ?array {
             // Verrou puis relecture : une réservation concurrente attend la fin de la modification.
             $this->entityManager->lock($trip, LockMode::PESSIMISTIC_WRITE);
             $this->entityManager->refresh($trip);
@@ -60,7 +68,7 @@ final readonly class EditTrip
             }
 
             if (!$trip->hasBookings()) {
-                $this->rebuild($driver, $trip, $data);
+                $this->rebuild($driver, $trip, $data, $legs);
 
                 return null;
             }
@@ -77,7 +85,10 @@ final readonly class EditTrip
         return true;
     }
 
-    private function rebuild(User $driver, Trip $trip, TripData $data): void
+    /**
+     * @param list<RouteLeg>|null $legs
+     */
+    private function rebuild(User $driver, Trip $trip, TripData $data, ?array $legs): void
     {
         $vehicle = $data->vehicle;
         \assert(null !== $vehicle && null !== $data->seats);
@@ -94,6 +105,7 @@ final readonly class EditTrip
             \assert(null !== $stop->city && null !== $stop->at);
             $trip->addStop($stop->city, $stop->at, 0 === $i ? null : $stop->priceCents);
         }
+        $this->routes->apply($trip, $legs);
         $this->entityManager->flush();
     }
 

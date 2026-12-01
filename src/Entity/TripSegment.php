@@ -36,7 +36,7 @@ class TripSegment
     #[ORM\Column(type: Types::SMALLINT)]
     private int $position;
 
-    /** Niveau 4 (OSRM). */
+    /** US-28 : distance par la route (OSRM), en mètres ; null si elle n'a pas pu être calculée. */
     #[ORM\Column(nullable: true)]
     private ?int $distanceM = null;
 
@@ -88,6 +88,11 @@ class TripSegment
     public function getDistanceM(): ?int
     {
         return $this->distanceM;
+    }
+
+    public function setDistanceM(?int $distanceM): void
+    {
+        $this->distanceM = $distanceM;
     }
 
     public function getPriceCents(): int
