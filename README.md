@@ -19,6 +19,7 @@ Un conducteur publie un trajet avec des étapes, par exemple Agadir → Essaouir
 | Passagers : rechercher un trajet, consulter sa fiche et le prix d'une portion | US-13, US-14 |
 | Réservation : une portion, 1 à 4 places, sans survente ni doublon, passagers visibles par le conducteur | US-15, US-16, US-18, US-19, US-20 |
 | Paiement simulé par carte, remboursement à l'annulation du trajet | US-17 |
+| Mes réservations : à venir et historique, état vu par le passager, remboursement | US-21 |
 
 Pas encore faits : le suivi et l'annulation des réservations par le passager (US-21, US-22) et les emails aux passagers.
 

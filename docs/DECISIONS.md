@@ -580,3 +580,19 @@ Les plus récentes en bas.
 
 ### Réservations antérieures au paiement
 - **Décision** : la migration donne un débit `SIM-ANTERIEUR` à chaque réservation déjà en base, et un remboursement si elle a déjà été remboursée. Les 4 derniers chiffres, inconnus, restent vides. Ainsi, toute réservation a son débit.
+
+## 2026-12-01 : suivre ses réservations (US-21)
+
+### « À venir » se mesure à la descente du passager
+- **Décision** : une réservation est « à venir » si elle est confirmée, sur un trajet publié, et que l'heure d'arrivée à **son** étape de descente n'est pas passée. Pendant le trajet, une fois monté, le passager la retrouve donc encore dans « À venir », avec le téléphone du conducteur.
+- **Historique** : tout le reste, exactement le complément, si bien qu'une réservation n'apparaît que dans un onglet. Il est trié de la montée la plus récente à la plus ancienne, 10 par page.
+
+### Une réservation annulée va dans l'historique
+- **Décision** : même annulée avant la date du trajet, elle quitte « À venir », comme un trajet annulé dans « Mes trajets ». Sa ligne affiche le remboursement (« Remboursé 265,00 DH »).
+
+### États formulés pour le passager
+- **Décision** : la fonction Twig `booking_state` affiche « Confirmée », « Annulée par vous », « Annulée par le conducteur » ou « Effectuée ». Le back-office et le conducteur gardent les libellés neutres de `BookingStatus` (« Annulée par le passager »).
+- **« Effectuée » calculée** : une réservation confirmée dont la descente est passée s'affiche « Effectuée », sans attendre la clôture automatique d'US-23. C'est le même choix que « Effectué » pour les trajets. La liste et la page d'une réservation utilisent la même fonction, donc le même état.
+
+### La liste ne montre que la portion
+- **Écart avec le plan** : une ligne de « Mes réservations » montre la portion du passager (montée → descente), pas l'itinéraire complet en petit. Ce dernier demanderait de charger toutes les étapes de chaque trajet. La page de la réservation garde le détail.
