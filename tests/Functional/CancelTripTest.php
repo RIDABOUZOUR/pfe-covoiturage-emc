@@ -64,6 +64,16 @@ final class CancelTripTest extends WebTestCase
         self::assertSelectorTextContains('.cancel-consequences', 'Vous aurez 2 trajets annulés, affichés sur votre profil public.');
     }
 
+    public function testPourUnePremiereAnnulationLeTexteEstAuSingulier(): void
+    {
+        $this->client->loginUser($newDriver = UserFactory::createOne());
+        $trip = TripFactory::createOne(['vehicle' => VehicleFactory::createOne(['owner' => $newDriver])]);
+
+        $this->client->request('GET', '/mes-trajets/'.$trip->getId().'/annuler');
+
+        self::assertSelectorTextContains('.cancel-consequences', 'Vous aurez 1 trajet annulé, affiché sur votre profil public.');
+    }
+
     public function testLAnnulationRameneALaFicheAvecLeMotif(): void
     {
         $this->client->request('GET', $this->cancelUrl());

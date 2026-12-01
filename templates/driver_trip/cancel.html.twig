@@ -11,7 +11,7 @@
     <ul class="cancel-consequences">
         <li>Toutes les réservations seront annulées et remboursées à 100 %, et chaque passager sera prévenu par email.</li>
         <li>Le trajet disparaîtra des recherches.</li>
-        <li>Vous aurez {{ cancelled_after }} {{ cancelled_after > 1 ? 'trajets annulés' : 'trajet annulé' }}, affichés sur votre profil public.</li>
+        <li>Vous aurez {{ cancelled_after }} {{ cancelled_after > 1 ? 'trajets annulés, affichés' : 'trajet annulé, affiché' }} sur votre profil public.</li>
     </ul>
 
     {{ form_start(form, {attr: {novalidate: 'novalidate'}}) }}
