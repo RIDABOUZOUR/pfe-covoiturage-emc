@@ -13,25 +13,26 @@ export default class extends Controller {
         const stops = this.stops();
         const cities = stops.map((stop) => stop.city?.value ?? '');
         if (cities.length < 2 || cities.some((id) => id === '')) {
-            this.say('Choisissez toutes les villes d\'abord.', true);
+            this.say('Choisissez toutes les villes d\'abord.', 'error');
             return;
         }
 
         this.buttonTarget.disabled = true;
-        this.say('Calcul des distances en cours…', false);
+        this.say('Calcul des distances en cours…', 'ok');
         try {
             const url = new URL(this.urlValue, window.location.origin);
             cities.forEach((id) => url.searchParams.append('villes[]', id));
             const response = await fetch(url, { headers: { Accept: 'application/json', 'X-CSRF-Token': this.tokenValue } });
             const data = await response.json();
             if (!response.ok) {
-                this.say(data.message, true);
+                this.say(data.message, 'error');
                 return;
             }
             data.segments.forEach((segment, i) => this.apply(stops[i + 1], segment));
-            this.say(data.message, !data.complete);
+            // US-30 : des prix estimés à vol d'oiseau sont un avertissement, pas une erreur.
+            this.say(data.message, data.complete ? 'ok' : (data.estimated ? 'warning' : 'error'));
         } catch {
-            this.say('Le calcul d\'itinéraire ne répond pas. Saisissez les prix à la main.', true);
+            this.say('Le calcul d\'itinéraire ne répond pas. Saisissez les prix à la main.', 'error');
         } finally {
             this.buttonTarget.disabled = false;
         }
@@ -65,8 +66,9 @@ export default class extends Controller {
         }));
     }
 
-    say(message, isError) {
+    say(message, level) {
         this.statusTarget.textContent = message;
-        this.statusTarget.classList.toggle('is-error', isError);
+        this.statusTarget.classList.toggle('is-error', level === 'error');
+        this.statusTarget.classList.toggle('is-warning', level === 'warning');
     }
 }

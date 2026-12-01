@@ -19,12 +19,13 @@ final readonly class SuggestPrices
     /**
      * @param list<City> $cities les villes du trajet, dans l'ordre
      *
-     * @return list<SuggestedPrice|null> un élément par tronçon ; null si ce tronçon n'a pas pu être calculé
+     * @return list<SuggestedPrice|null> un élément par tronçon ; estimé si l'itinéraire a échoué (US-30), null si une
+     *                                   ville n'a pas de position
      */
     public function __invoke(array $cities): array
     {
         return array_map(
-            fn ($leg): ?SuggestedPrice => null === $leg ? null : new SuggestedPrice($this->suggester->suggestCents($leg->distanceM), $leg->distanceM, $leg->durationS),
+            fn ($leg): ?SuggestedPrice => null === $leg ? null : new SuggestedPrice($this->suggester->suggestCents($leg->distanceM), $leg->distanceM, $leg->durationS, $leg->estimated),
             $this->planner->legs($cities),
         );
     }

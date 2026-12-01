@@ -50,19 +50,24 @@ final class PriceSuggestionController extends AbstractController
         $segments = array_map(static fn (?SuggestedPrice $s): ?array => null === $s ? null : [
             'priceCents' => $s->priceCents,
             'inputValue' => $toInput->transform($s->priceCents),
-            'label' => \sprintf('Suggéré : %s (%s, %s)', Dh::format($s->priceCents), RouteLabel::distance($s->distanceM), RouteLabel::duration($s->durationS)),
+            'estimated' => $s->estimated,
+            'label' => null === $s->durationS
+                ? \sprintf("Suggéré : %s (≈\u{00A0}%s, estimation à vol d'oiseau)", Dh::format($s->priceCents), RouteLabel::distance($s->distanceM))
+                : \sprintf('Suggéré : %s (%s, %s)', Dh::format($s->priceCents), RouteLabel::distance($s->distanceM), RouteLabel::duration($s->durationS)),
         ], $suggestions);
 
         $missing = \count(array_filter($suggestions, static fn (?SuggestedPrice $s): bool => null === $s));
+        $estimated = \count(array_filter($suggestions, static fn (?SuggestedPrice $s): bool => null !== $s && $s->estimated));
 
         return $this->json([
             'segments' => $segments,
             'message' => match (true) {
-                0 === $missing => 'Prix suggérés ajoutés là où ils manquaient. Vous pouvez les modifier.',
-                \count($suggestions) === $missing => 'Le calcul d\'itinéraire ne répond pas. Saisissez les prix à la main.',
-                default => 'Certains tronçons n\'ont pas pu être calculés : saisissez leur prix à la main.',
+                $missing > 0 => 'Certaines villes n\'ont pas de position : saisissez le prix de ces tronçons à la main.',
+                $estimated > 0 => 'Le calcul d\'itinéraire n\'a pas abouti : certains prix sont estimés à vol d\'oiseau. Vérifiez-les.',
+                default => 'Prix suggérés ajoutés là où ils manquaient. Vous pouvez les modifier.',
             },
-            'complete' => 0 === $missing,
+            'complete' => 0 === $missing && 0 === $estimated,
+            'estimated' => $estimated > 0,
         ]);
     }
 
