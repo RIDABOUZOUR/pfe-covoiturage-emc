@@ -20,7 +20,7 @@ use Zenstruck\Foundry\Test\ResetDatabase;
 
 /**
  * US-15 : réserver une portion depuis la fiche d'un trajet ; US-16 : message clair sans assez de places ;
- * US-19 : un formulaire envoyé deux fois ne crée qu'une réservation.
+ * US-17 : payer par carte (simulé) ; US-19 : un formulaire envoyé deux fois ne crée qu'une réservation.
  */
 final class BookingTest extends WebTestCase
 {
@@ -189,6 +189,81 @@ final class BookingTest extends WebTestCase
         self::assertResponseIsSuccessful();
         self::assertSelectorTextContains('body', $booking->getReference());
         self::assertSelectorTextContains('body', 'Essaouira → Casablanca');
+    }
+
+    /** US-17 */
+    public function testLeRecapitulatifDemandeLaCarteEtIndiqueLesCartesDeTest(): void
+    {
+        $this->client->request('GET', $this->recapUrl());
+
+        foreach (['carte_numero' => 'cc-number', 'carte_expiration' => 'cc-exp', 'carte_cvc' => 'cc-csc'] as $field => $autocomplete) {
+            self::assertSelectorExists(\sprintf('label[for=%s]', $field));
+            self::assertSelectorExists(\sprintf('input#%s[autocomplete=%s]', $field, $autocomplete));
+        }
+        self::assertSelectorTextContains('.test-cards', '4242 4242 4242 4242');
+        self::assertSelectorTextContains('.test-cards', 'se terminant par 0002 est refusée');
+        self::assertSelectorTextContains('form.booking-form button', "Payer 530,00\u{00A0}DH et réserver");
+    }
+
+    /** US-17 */
+    public function testLaReservationPayeeAfficheLaCarteEtLaTransaction(): void
+    {
+        $this->confirm($this->client->request('GET', $this->recapUrl()), ['carte_numero' => '5555 5555 5555 4444']);
+        $this->client->followRedirect();
+
+        self::assertSelectorTextContains('.booking-payment', 'Payé par carte •••• 4444, transaction SIM-');
+    }
+
+    /** US-17 : paiement refusé, aucune réservation, et le passager peut réessayer. */
+    public function testUnPaiementRefuseNeReserveRienEtLaisseReessayer(): void
+    {
+        $crawler = $this->client->request('GET', $this->recapUrl());
+
+        $this->confirm($crawler, ['carte_numero' => '4000 0000 0000 0002']);
+
+        self::assertResponseStatusCodeSame(422);
+        self::assertSelectorTextSame('.booking-error', 'Paiement refusé par votre banque : aucune somme n\'a été débitée et aucune place n\'est réservée.');
+        self::assertSame(0, self::getContainer()->get(BookingRepository::class)->count([]));
+        // Le formulaire reste, avec des champs de carte vides : le numéro ne revient jamais dans la page.
+        self::assertSelectorExists('form.booking-form');
+        self::assertNull($this->client->getCrawler()->filter('#carte_numero')->attr('value'));
+        self::assertStringNotContainsString('4000 0000 0000 0002', (string) $this->client->getResponse()->getContent());
+        self::assertStringNotContainsString('4000000000000002', (string) $this->client->getResponse()->getContent());
+
+        $this->confirm($this->client->getCrawler());
+        self::assertResponseStatusCodeSame(303);
+        self::assertSame(1, self::getContainer()->get(BookingRepository::class)->count([]));
+    }
+
+    /** US-17 */
+    public function testUneCarteExpireeEstRefuseeAvantLaBanque(): void
+    {
+        $this->confirm($this->client->request('GET', $this->recapUrl()), ['carte_expiration' => '11/26']);
+
+        self::assertResponseStatusCodeSame(422);
+        self::assertSelectorTextSame('.booking-error', 'Cette carte a expiré.');
+    }
+
+    /** US-17 : seuls les 4 derniers chiffres sont conservés. */
+    public function testLeNumeroDeCarteNEstPasEnregistre(): void
+    {
+        $this->confirm($this->client->request('GET', $this->recapUrl()), ['carte_numero' => '5555 5555 5555 4444']);
+
+        $rows = self::getContainer()->get('doctrine')->getConnection()->fetchAllAssociative('SELECT * FROM payment');
+        self::assertCount(1, $rows);
+        self::assertSame('4444', $rows[0]['card_last4']);
+        self::assertStringNotContainsString('5555555555554444', (string) json_encode($rows));
+    }
+
+    public function testLeBackOfficeMontreLesPaiementsDUneReservation(): void
+    {
+        $booking = BookingFactory::createOne(['trip' => $this->trip]);
+        $this->client->loginUser(UserFactory::createOne(['roles' => ['ROLE_ADMIN']]));
+
+        $this->client->request('GET', \sprintf('/admin/booking/%d', $booking->getId()));
+
+        self::assertResponseIsSuccessful();
+        self::assertSelectorTextContains('[data-payment=charge]', '•••• 4242');
     }
 
     /**
