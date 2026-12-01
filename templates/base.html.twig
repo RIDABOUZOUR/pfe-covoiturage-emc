@@ -23,6 +23,7 @@
         <header>
             <nav>
                 <a href="{{ path('app_home') }}">Covoiturage régional</a>
+                <a href="{{ path('app_search') }}">Rechercher</a>
                 {% if app.user %}
                     {% if is_granted('ROLE_ADMIN') %}
                         <a href="{{ path('admin') }}">Back-office</a>

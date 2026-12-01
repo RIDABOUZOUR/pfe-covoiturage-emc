@@ -1,0 +1,9 @@
+{# Formulaire de recherche (US-13), sur l'accueil et sur la page de résultats. Variable : form. #}
+{{ form_start(form, {attr: {class: 'search-form', novalidate: 'novalidate'}}) }}
+    {{ form_errors(form) }}
+    {{ form_row(form.depart) }}
+    {{ form_row(form.arrivee) }}
+    {{ form_row(form.date) }}
+    {{ form_row(form.places) }}
+    <button type="submit">Rechercher</button>
+{{ form_end(form) }}

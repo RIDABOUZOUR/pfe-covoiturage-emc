@@ -10,6 +10,11 @@
         <p>Trouvez un trajet entre les villes de la région, ou proposez le vôtre.</p>
     {% endif %}
 
+    <section aria-labelledby="search">
+        <h2 id="search">Rechercher un trajet</h2>
+        {{ include('search/_form.html.twig', {form: search}) }}
+    </section>
+
     <section aria-labelledby="upcoming-trips">
         <h2 id="upcoming-trips">Prochains trajets</h2>
         {% if trips is empty %}

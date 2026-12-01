@@ -90,14 +90,15 @@ final class CancelTripTest extends WebTestCase
 
     public function testLeTrajetAnnuleNEstPlusListeALAccueil(): void
     {
+        $row = \sprintf('.trip[data-trip="%d"]', $this->trip->getId());
         $this->client->request('GET', '/');
-        self::assertSelectorTextContains('main', 'Agadir');
+        self::assertSelectorExists($row);
 
         $this->client->request('GET', $this->cancelUrl());
         $this->client->submitForm('Annuler le trajet');
 
         $this->client->request('GET', '/');
-        self::assertSelectorTextNotContains('main', 'Agadir');
+        self::assertSelectorNotExists($row);
     }
 
     public function testMesTrajetsAfficheLeNombreDAnnulations(): void
