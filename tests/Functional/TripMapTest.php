@@ -67,7 +67,8 @@ final class TripMapTest extends WebTestCase
     {
         $map = $this->mapOn('/trajets/'.$this->trip->getId());
 
-        self::assertSame('null', $map->attr('data-trip-map-route-value'));
+        // Une liste vide et non null : le type Array de Stimulus refuse null et la carte ne s'afficherait pas.
+        self::assertSame('[]', $map->attr('data-trip-map-route-value'));
         self::assertSelectorTextContains('.trip-map-note', 'Tracé routier indisponible : les étapes sont reliées en ligne droite.');
     }
 

@@ -9,7 +9,7 @@
     <div class="trip-map-canvas" role="region" aria-label="{{ map.label }}"
          data-controller="trip-map"
          data-trip-map-stops-value="{{ map.stopsData|json_encode }}"
-         data-trip-map-route-value="{{ map.route|json_encode }}"
+         data-trip-map-route-value="{{ (map.route ?? [])|json_encode }}"
          data-trip-map-tile-url-value="{{ map_tile_url }}"
          data-trip-map-attribution-value="{{ map_attribution }}">
         <noscript>{{ map_attribution|raw }}</noscript>
