@@ -9,6 +9,7 @@ use App\Tests\Factory\CityFactory;
 use App\Tests\Factory\TripFactory;
 use App\Tests\Factory\UserFactory;
 use App\Tests\Factory\VehicleFactory;
+use Doctrine\ORM\EntityManagerInterface;
 use Symfony\Bundle\FrameworkBundle\KernelBrowser;
 use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
 use Symfony\Component\Clock\Test\ClockSensitiveTrait;
@@ -51,6 +52,29 @@ final class TripPageTest extends WebTestCase
                 [CityFactory::createOne(['name' => 'Casablanca']), new \DateTimeImmutable('2026-12-02 14:00:00+00:00'), 17_000],
             ],
         ]);
+    }
+
+    public function testLaDistanceEtLaDureeParLaRouteSAffichentQuandEllesSontConnues(): void
+    {
+        $this->client->request('GET', $this->url());
+        self::assertSelectorNotExists('.route-length', 'Distance inconnue : rien n\'est affiché.');
+
+        $em = self::getContainer()->get(EntityManagerInterface::class);
+        $trip = $em->find(Trip::class, $this->trip->getId());
+        \assert($trip instanceof Trip);
+        $trip->setRoute(461_200, 18_600, '[]');
+        $trip->getSegments()[0]->setDistanceM(173_000);
+        $em->flush();
+        $em->clear();
+
+        $this->client->request('GET', $this->url());
+        self::assertSelectorTextSame('.route-length', "461\u{00A0}km par la route, environ 5\u{00A0}h\u{00A0}10 de conduite");
+
+        $this->client->loginUser($this->driver);
+        $this->client->request('GET', '/mes-trajets/'.$this->trip->getId());
+        self::assertSelectorTextContains('.trip-summary .route-length', "461\u{00A0}km, environ 5\u{00A0}h\u{00A0}10 de route");
+        self::assertSelectorTextSame('[data-segment="0"] .segment-distance', "173\u{00A0}km");
+        self::assertSelectorNotExists('[data-segment="1"] .segment-distance');
     }
 
     public function testUnVisiteurVoitLesEtapesLesPrixLeVehiculeEtLeConducteur(): void
