@@ -635,3 +635,22 @@ Les plus récentes en bas.
 
 ### Événement pour la suite
 - **Décision** : `TripCompleted` est déclenché après chaque clôture, une seule fois par trajet. Les avis (US-24) et les emails pourront s'y abonner.
+
+## 2026-12-01 : noter le conducteur et ses passagers (US-24, US-25)
+
+### Un modèle, deux sens
+- **Décision** : une seule table `review`, d'après le diagramme 04, avec un sens : `passenger_to_driver` (US-24) ou `driver_to_passenger` (US-25). L'auteur et la cible se déduisent de la réservation et du sens. Personne ne peut donc noter un autre passager, ni le passager d'un autre trajet.
+- **Unicité** : la clé unique `(booking_id, direction)` garantit un avis par réservation et par sens, donc 0 à 2. `SubmitReview` vérifie avant d'écrire et transforme une violation de la clé, en cas de double envoi simultané, en « Vous avez déjà laissé un avis. ». La base vérifie aussi la note de 1 à 5 et que l'auteur n'est pas la cible.
+
+### Quand noter
+- **Réservation effectuée** : il faut le statut `completed`, posé par la clôture d'US-23, donc au plus 5 minutes après l'arrivée. Une réservation confirmée dont l'arrivée est passée mais pas encore close ne se note pas encore. Une réservation annulée ne se note jamais.
+- **14 jours** : mesurés à l'arrivée du trajet (sa dernière étape), bornes incluses. 14 × 24 h tout juste est encore accepté.
+
+### Avis définitif, commentaire facultatif
+- **Décision** : la note suffit. Le commentaire fait au plus 1000 caractères, il est échappé à l'affichage et un commentaire vide est enregistré comme null. Un avis ne se modifie pas et ne se supprime pas, même dans le back-office, qui ne fait que le consulter.
+
+### Note moyenne affichée
+- **Décision** : sur la recherche et la fiche d'un trajet, « ★ 4,5 (12 avis) » ne compte que les avis laissés par les passagers sur le conducteur, arrondis à une décimale. Pour la recherche, les moyennes de tous les conducteurs de la page sont chargées en une requête. La note comme passager attend le profil public (US-26).
+
+### Passagers d'un trajet clos (correction)
+- **Bug corrigé** : depuis la clôture d'US-23, la section Passagers de la fiche conducteur ne montrait que les réservations confirmées, si bien que les passagers d'un trajet clos disparaissaient. Elle liste maintenant les réservations confirmées et effectuées (`findPassengersForTrip`). L'annulation du trajet garde `findConfirmedForTrip`.
