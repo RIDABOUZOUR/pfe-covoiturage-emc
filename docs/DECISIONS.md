@@ -191,3 +191,35 @@ Les plus récentes en bas.
 ### PHPStan et entités éditées dans EasyAdmin
 - **Décision** : `allowNullablePropertyForRequiredField: true` dans `phpstan.dist.neon`.
 - **Pourquoi** : EasyAdmin part d'une entité vide, donc les propriétés de `City` sont nullables le temps du formulaire. La validation garantit qu'aucun `null` n'atteint une colonne `NOT NULL`. C'est une option documentée de phpstan-doctrine, préférée à des erreurs ignorées.
+
+---
+
+## 2026-12-01 : superviser la plateforme (US-06)
+
+### Périmètre : comptes et véhicules maintenant, le reste avec chaque story
+- **Décision** : US-06 livre la supervision des comptes et des véhicules, les deux seules entités existantes.
+- **Suite** : les trajets (US-08), les réservations (US-15) et les avis (US-24) auront leur écran de back-office dans leur propre story. Ces écrans auront la même recherche, les mêmes filtres et la même pagination.
+
+### Données de places en lecture seule dans le back-office
+- **Règle**, à appliquer aux écrans des trajets et des réservations : l'admin ne peut jamais modifier :
+  - `capacity` et `seats_booked` d'un tronçon ;
+  - la portion d'une réservation (`from_position`, `to_position`) et son nombre de places.
+- **Pourquoi** : ces valeurs garantissent qu'aucune place n'est vendue deux fois (US-18). Seuls les services de réservation et d'annulation les modifient, sous verrou.
+
+### Comptes : corriger, jamais créer ni supprimer
+- **Modifiables** : l'email (normalisé et unique), le prénom, le nom, le téléphone (mobile marocain, enregistré en E.164) et le rôle admin.
+- **Jamais modifiables** : le mot de passe et la date d'inscription.
+- **Pas de création** : un compte se crée par l'inscription.
+- **Pas de suppression** : elle effacerait l'historique des trajets, des réservations et des avis. Les actions correspondantes sont désactivées (403).
+
+### Un administrateur ne peut pas se retirer son propre rôle
+- **Décision** : une tentative est refusée avec un message, et les changements du formulaire sont annulés. Un autre admin peut le faire.
+- **Pourquoi** : sinon, le dernier admin pourrait s'enfermer hors du back-office.
+
+### Véhicules : corriger, sans créer ni supprimer
+- **Pas de création** : les véhicules sont créés par les conducteurs.
+- **Pas de suppression pour l'instant** : elle attend la règle d'US-07, « pas de suppression d'un véhicule prévu pour un trajet à venir ».
+- **Propriétaire non modifiable** : changer le propriétaire transférerait ses trajets.
+
+### Validation partagée entre le site et le back-office
+- **Décision** : l'unicité de l'email et de l'immatriculation est vérifiée sur la valeur normalisée, par les contraintes `UniqueEmail` et `UniquePlate`, sans signaler une entité comme son propre doublon. Les services `CorrectUser` et `CorrectVehicle` normalisent avant l'enregistrement, comme `RegisterUser` et `RegisterVehicle`.
