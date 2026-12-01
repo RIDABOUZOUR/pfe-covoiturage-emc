@@ -27,7 +27,8 @@
 
 {% if locked %}
     <p class="trip-locked" role="note">Ce trajet a des réservations : seuls les horaires peuvent être décalés,
-        de 30 minutes au plus. Pour un changement plus important, annulez le trajet.</p>
+        de 30 minutes au plus. Pour un changement plus important,
+        {% if trip is defined %}<a href="{{ path('app_driver_trip_cancel', {id: trip.id}) }}">annulez le trajet</a>{% else %}annulez le trajet{% endif %}.</p>
 {% endif %}
 
 {{ form_start(form, {attr: {novalidate: 'novalidate'}}) }}

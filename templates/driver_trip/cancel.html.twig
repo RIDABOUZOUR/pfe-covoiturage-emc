@@ -1,0 +1,23 @@
+{% extends 'base.html.twig' %}
+
+{% block title %}Annuler {{ trip.itinerary }} · {{ parent() }}{% endblock %}
+
+{% block body %}
+    <p><a href="{{ path('app_driver_trip_show', {id: trip.id}) }}">← Retour au trajet</a></p>
+
+    <h1>Annuler {{ trip.itinerary }}</h1>
+    <p>Départ le {{ trip.departureAt|format_datetime(pattern: 'EEEE d MMMM yyyy à HH:mm', locale: 'fr') }}.</p>
+
+    <ul class="cancel-consequences">
+        <li>Toutes les réservations seront annulées et remboursées à 100 %, et chaque passager sera prévenu par email.</li>
+        <li>Le trajet disparaîtra des recherches.</li>
+        <li>Vous aurez {{ cancelled_after }} {{ cancelled_after > 1 ? 'trajets annulés' : 'trajet annulé' }}, affichés sur votre profil public.</li>
+    </ul>
+
+    {{ form_start(form, {attr: {novalidate: 'novalidate'}}) }}
+        {{ form_row(form.reason) }}
+        <button type="submit">Annuler le trajet</button>
+    {{ form_end(form) }}
+
+    <p><a href="{{ path('app_driver_trip_show', {id: trip.id}) }}">Garder le trajet</a></p>
+{% endblock %}

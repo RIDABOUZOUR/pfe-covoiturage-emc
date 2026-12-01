@@ -2,14 +2,18 @@
 
 namespace App\Controller;
 
+use App\Domain\Trip\CancelTrip;
+use App\Domain\Trip\CancelTripData;
 use App\Domain\Trip\EditTrip;
 use App\Domain\Trip\InvalidTripPlan;
 use App\Domain\Trip\TripBookedMeanwhile;
 use App\Domain\Trip\TripData;
+use App\Domain\Trip\TripNotCancellable;
 use App\Domain\Trip\TripNotEditable;
 use App\Domain\Trip\VehicleNotAvailable;
 use App\Entity\Trip;
 use App\Entity\User;
+use App\Form\CancelTripType;
 use App\Form\TripType;
 use App\Repository\TripRepository;
 use App\Security\Voter\TripVoter;
@@ -40,6 +44,7 @@ final class DriverTripController extends AbstractController
             return $this->render('driver_trip/index.html.twig', [
                 'tab' => 'upcoming',
                 'trips' => $trips->findUpcomingForDriver($user, $now),
+                'cancelled' => $trips->countCancelledByDriver($user),
             ]);
         }
 
@@ -51,6 +56,7 @@ final class DriverTripController extends AbstractController
             'trips' => $trips->findHistoryForDriver($user, $now, $page, self::PER_PAGE),
             'page' => $page,
             'pages' => $pages,
+            'cancelled' => $trips->countCancelledByDriver($user),
         ]);
     }
 
@@ -93,5 +99,34 @@ final class DriverTripController extends AbstractController
         }
 
         return $this->render('driver_trip/edit.html.twig', ['trip' => $trip, 'form' => $form, 'locked' => $locked]);
+    }
+
+    /**
+     * US-12 : annuler un trajet avant son départ, après confirmation, avec un motif facultatif.
+     */
+    #[Route('/{id}/annuler', name: 'app_driver_trip_cancel', requirements: ['id' => '\d+'], methods: ['GET', 'POST'])]
+    #[IsGranted(TripVoter::CANCEL, 'trip')]
+    public function cancel(Trip $trip, Request $request, CancelTrip $cancelTrip, TripRepository $trips, #[CurrentUser] User $user): Response
+    {
+        $data = new CancelTripData();
+        $form = $this->createForm(CancelTripType::class, $data);
+        $form->handleRequest($request);
+
+        if ($form->isSubmitted() && $form->isValid()) {
+            try {
+                $cancelTrip($user, $trip, $data);
+                $this->addFlash('success', 'Trajet annulé : les passagers seront prévenus et remboursés.');
+            } catch (TripNotCancellable $e) {
+                $this->addFlash('error', $e->getMessage());
+            }
+
+            return $this->redirectToRoute('app_driver_trip_show', ['id' => $trip->getId()]);
+        }
+
+        return $this->render('driver_trip/cancel.html.twig', [
+            'trip' => $trip,
+            'form' => $form,
+            'cancelled_after' => $trips->countCancelledByDriver($user) + 1,
+        ]);
     }
 }

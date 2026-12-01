@@ -4,6 +4,7 @@
 
 {% block body %}
     <h1>Mes trajets</h1>
+    <p class="cancelled-count">Trajets annulés : {{ cancelled }}</p>
 
     <nav aria-label="Mes trajets">
         <a href="{{ path('app_driver_trips') }}" {% if tab == 'upcoming' %}aria-current="page"{% endif %}>À venir</a>

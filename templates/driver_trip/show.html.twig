@@ -12,8 +12,15 @@
         · {{ trip.vehicle }}
         · {{ trip.totalSeats }} {{ trip.totalSeats > 1 ? 'places proposées' : 'place proposée' }}
     </p>
-    {% if is_granted('TRIP_EDIT', trip) %}
-        <p><a href="{{ path('app_driver_trip_edit', {id: trip.id}) }}">Modifier le trajet</a></p>
+    {% if trip.cancelledAt %}
+        <p class="trip-cancelled">Annulé le {{ trip.cancelledAt|format_datetime(pattern: 'd MMMM yyyy à HH:mm', locale: 'fr') }}
+            {%- if trip.cancellationReason %} · motif : {{ trip.cancellationReason }}{% endif %}</p>
+    {% endif %}
+    {% if is_granted('TRIP_EDIT', trip) or is_granted('TRIP_CANCEL', trip) %}
+        <p class="trip-actions">
+            {% if is_granted('TRIP_EDIT', trip) %}<a href="{{ path('app_driver_trip_edit', {id: trip.id}) }}">Modifier le trajet</a>{% endif %}
+            {% if is_granted('TRIP_CANCEL', trip) %}<a href="{{ path('app_driver_trip_cancel', {id: trip.id}) }}">Annuler le trajet</a>{% endif %}
+        </p>
     {% endif %}
 
     <section aria-labelledby="segments">
