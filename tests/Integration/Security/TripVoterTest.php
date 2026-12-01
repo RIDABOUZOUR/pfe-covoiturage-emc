@@ -10,6 +10,7 @@ use App\Tests\Factory\CityFactory;
 use App\Tests\Factory\TripFactory;
 use App\Tests\Factory\UserFactory;
 use App\Tests\Factory\VehicleFactory;
+use PHPUnit\Framework\Attributes\DataProvider;
 use Symfony\Bundle\FrameworkBundle\Test\KernelTestCase;
 use Symfony\Component\Clock\Test\ClockSensitiveTrait;
 use Symfony\Component\Security\Core\Authentication\Token\UsernamePasswordToken;
@@ -19,7 +20,7 @@ use Zenstruck\Foundry\Test\ResetDatabase;
 
 /**
  * US-04 / US-10 : seul le conducteur d'un trajet accède à sa gestion.
- * US-11 : il ne le modifie que s'il est publié et pas encore parti.
+ * US-11 / US-12 : il ne le modifie ou ne l'annule que s'il est publié et pas encore parti.
  */
 final class TripVoterTest extends KernelTestCase
 {
@@ -47,34 +48,47 @@ final class TripVoterTest extends KernelTestCase
         self::assertSame(VoterInterface::ACCESS_DENIED, $this->vote($admin, TripFactory::createOne()));
     }
 
-    public function testLeConducteurModifieSonTrajetAvantLeDepart(): void
+    /**
+     * @return iterable<string, array{string}>
+     */
+    public static function changeAttributes(): iterable
+    {
+        yield 'modifier' => [TripVoter::EDIT];
+        yield 'annuler' => [TripVoter::CANCEL];
+    }
+
+    #[DataProvider('changeAttributes')]
+    public function testLeConducteurModifieOuAnnuleSonTrajetAvantLeDepart(string $attribute): void
     {
         static::mockTime('2026-12-01 10:00:00+00:00');
         [$driver, $trip] = $this->tripDepartingAt('2026-12-01 10:01:00+00:00');
 
-        self::assertSame(VoterInterface::ACCESS_GRANTED, $this->vote($driver, $trip, TripVoter::EDIT));
+        self::assertSame(VoterInterface::ACCESS_GRANTED, $this->vote($driver, $trip, $attribute));
     }
 
-    public function testUnTrajetPartiNeSeModifiePlusMaisResteConsultable(): void
+    #[DataProvider('changeAttributes')]
+    public function testUnTrajetPartiNeChangePlusMaisResteConsultable(string $attribute): void
     {
         static::mockTime('2026-12-01 10:00:00+00:00');
         [$driver, $trip] = $this->tripDepartingAt('2026-12-01 10:00:00+00:00');
 
-        self::assertSame(VoterInterface::ACCESS_DENIED, $this->vote($driver, $trip, TripVoter::EDIT));
+        self::assertSame(VoterInterface::ACCESS_DENIED, $this->vote($driver, $trip, $attribute));
         self::assertSame(VoterInterface::ACCESS_GRANTED, $this->vote($driver, $trip, TripVoter::MANAGE));
     }
 
-    public function testUnTrajetAnnuleNeSeModifiePlus(): void
+    #[DataProvider('changeAttributes')]
+    public function testUnTrajetAnnuleNeChangePlus(string $attribute): void
     {
         static::mockTime('2026-12-01 10:00:00+00:00');
         [$driver, $trip] = $this->tripDepartingAt('2026-12-03 10:00:00+00:00', TripStatus::Cancelled);
 
-        self::assertSame(VoterInterface::ACCESS_DENIED, $this->vote($driver, $trip, TripVoter::EDIT));
+        self::assertSame(VoterInterface::ACCESS_DENIED, $this->vote($driver, $trip, $attribute));
     }
 
-    public function testUnAutreUtilisateurNeModifiePasLeTrajet(): void
+    #[DataProvider('changeAttributes')]
+    public function testUnAutreUtilisateurNeChangePasLeTrajet(string $attribute): void
     {
-        self::assertSame(VoterInterface::ACCESS_DENIED, $this->vote(UserFactory::createOne(), TripFactory::createOne(), TripVoter::EDIT));
+        self::assertSame(VoterInterface::ACCESS_DENIED, $this->vote(UserFactory::createOne(), TripFactory::createOne(), $attribute));
     }
 
     /**
