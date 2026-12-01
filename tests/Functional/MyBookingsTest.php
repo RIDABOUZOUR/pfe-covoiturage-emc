@@ -3,6 +3,8 @@
 namespace App\Tests\Functional;
 
 use App\Domain\Booking\BookingStatus;
+use App\Domain\Trip\CompleteTrips;
+use App\Domain\Trip\TripStatus;
 use App\Entity\Booking;
 use App\Entity\Trip;
 use App\Entity\User;
@@ -19,7 +21,8 @@ use Zenstruck\Foundry\Test\Factories;
 use Zenstruck\Foundry\Test\ResetDatabase;
 
 /**
- * US-21 : le passager suit ses réservations, à venir et passées, avec leur état et leur remboursement.
+ * US-21 : le passager suit ses réservations, à venir et passées, avec leur état et leur remboursement ;
+ * US-23 : une réservation close reste « Effectuée ».
  */
 final class MyBookingsTest extends WebTestCase
 {
@@ -74,6 +77,18 @@ final class MyBookingsTest extends WebTestCase
         self::assertSame("Remboursé {$this->dh($cancelled->getTotalPriceCents())}", $crawler->filter('.booking-refund')->text());
         self::assertCount(1, $crawler->filter('.booking-refund'));
         self::assertCount(0, $this->client->request('GET', '/mes-reservations')->filter('li.booking'));
+    }
+
+    public function testApresLaClotureAutomatiqueLaReservationResteEffectueeDansLHistorique(): void
+    {
+        $trip = $this->trip(['Oujda', 'Fès'], '-1 day');
+        BookingFactory::createOne(['trip' => $trip, 'passenger' => $this->passenger]);
+        self::getContainer()->get(CompleteTrips::class)();
+
+        $crawler = $this->client->request('GET', '/mes-reservations?onglet=historique');
+
+        self::assertSame(['Effectuée'], $crawler->filter('.booking-state')->each(static fn ($n): string => $n->text()));
+        self::assertSame(TripStatus::Completed, $this->reloadedStatus($trip));
     }
 
     public function testUnOngletVideLeDitEtProposeDeChercherUnTrajet(): void
@@ -156,6 +171,14 @@ final class MyBookingsTest extends WebTestCase
             'totalSeats' => 3,
             'stops' => $stops,
         ]);
+    }
+
+    private function reloadedStatus(Trip $trip): TripStatus
+    {
+        $entityManager = self::getContainer()->get(EntityManagerInterface::class);
+        $entityManager->clear();
+
+        return $entityManager->find(Trip::class, $trip->getId())?->getStatus() ?? throw new \LogicException('Trajet introuvable.');
     }
 
     private function cancelByDriver(Booking $booking): void
