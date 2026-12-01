@@ -11,17 +11,25 @@ use App\Domain\Booking\Event\BookingConfirmed;
 use App\Domain\Booking\InvalidBookingRequest;
 use App\Domain\Booking\NotEnoughSeats;
 use App\Domain\Booking\TripNotBookable;
+use App\Domain\Payment\CardDetails;
+use App\Domain\Payment\PaymentDeclined;
+use App\Domain\Payment\PaymentType;
+use App\Domain\Trip\PortionQuoter;
 use App\Domain\Trip\TripStatus;
 use App\Entity\Booking;
 use App\Entity\Trip;
 use App\Entity\User;
 use App\Repository\BookingRepository;
+use App\Repository\PaymentRepository;
 use App\Tests\Factory\CityFactory;
 use App\Tests\Factory\TripFactory;
 use App\Tests\Factory\UserFactory;
 use App\Tests\Factory\VehicleFactory;
+use App\Tests\Support\SpyPaymentGateway;
 use Doctrine\DBAL\Exception\DriverException;
 use Doctrine\ORM\EntityManagerInterface;
+use Psr\Clock\ClockInterface;
+use Psr\Log\NullLogger;
 use Symfony\Bundle\FrameworkBundle\Test\KernelTestCase;
 use Symfony\Component\Clock\Test\ClockSensitiveTrait;
 use Symfony\Component\EventDispatcher\EventDispatcherInterface;
@@ -30,8 +38,8 @@ use Zenstruck\Foundry\Test\Factories;
 use Zenstruck\Foundry\Test\ResetDatabase;
 
 /**
- * US-15 : réserver une portion ; US-16 : 1 à 4 places, toutes ou aucune ; US-19 : pas de doublon ;
- * US-20 : une place n'est occupée que sur les tronçons réservés.
+ * US-15 : réserver une portion ; US-16 : 1 à 4 places, toutes ou aucune ; US-17 : paiement simulé ;
+ * US-19 : pas de doublon ; US-20 : une place n'est occupée que sur les tronçons réservés.
  */
 final class BookTripTest extends KernelTestCase
 {
@@ -229,11 +237,90 @@ final class BookTripTest extends KernelTestCase
         $this->entityManager()->getConnection()->executeStatement('UPDATE trip_segment SET seats_booked = capacity + 1 WHERE trip_id = ?', [$this->trip->getId()]);
     }
 
-    private function book(int $from, int $to, int $seats = 1, ?string $key = null, ?User $passenger = null, ?Trip $trip = null): Booking
+    /** US-17 */
+    public function testLaReservationEstPayeeDuMontantTotal(): void
     {
-        return self::getContainer()->get(BookTrip::class)(
+        $booking = $this->book(from: 1, to: 3, seats: 2);
+
+        $this->entityManager()->clear();
+        $payments = self::getContainer()->get(PaymentRepository::class)->findBy(['booking' => $booking->getId()]);
+        self::assertCount(1, $payments);
+        self::assertSame(PaymentType::Charge, $payments[0]->getType());
+        self::assertSame(53_000, $payments[0]->getAmountCents());
+        self::assertSame('4242', $payments[0]->getCardLast4());
+        self::assertMatchesRegularExpression('/^SIM-[0-9A-F]{12}$/', $payments[0]->getProviderRef());
+    }
+
+    /** US-17 : paiement refusé, aucune réservation et aucune place consommée. */
+    public function testUnPaiementRefuseNeReserveRien(): void
+    {
+        try {
+            $this->book(from: 0, to: 3, seats: 2, card: '4000 0000 0000 0002');
+            self::fail('La carte se terminant par 0002 aurait dû être refusée.');
+        } catch (PaymentDeclined $e) {
+            self::assertStringContainsString('aucune place n\'est réservée', $e->getMessage());
+        }
+
+        self::assertSame(0, $this->bookings()->count([]));
+        self::assertSame(0, self::getContainer()->get(PaymentRepository::class)->count([]));
+        self::assertSame([0, 0, 0], $this->seatsBookedInDatabase());
+        self::assertSame(0, $this->confirmedEvents);
+    }
+
+    /** US-17 / US-19 : la même demande envoyée deux fois ne débite qu'une fois. */
+    public function testLaMemeCleNeDebiteQuUneFois(): void
+    {
+        $gateway = new SpyPaymentGateway();
+        $key = Uuid::v4()->toRfc4122();
+
+        $this->book(from: 0, to: 1, key: $key, service: $this->bookTripWith($gateway));
+        $this->book(from: 0, to: 1, key: $key, service: $this->bookTripWith($gateway));
+
+        self::assertSame([12_500], $gateway->charges);
+    }
+
+    /** US-17 : débit accepté puis échec d'écriture, la banque rembourse et rien n'est enregistré. */
+    public function testUnDebitSuiviDUnEchecDEcritureEstRembourse(): void
+    {
+        $connection = $this->entityManager()->getConnection();
+        $tripId = $this->trip->getId();
+        // Juste après le débit, la capacité tombe à 1 en base : écrire 2 places réservées viole le CHECK.
+        $gateway = new SpyPaymentGateway(static function () use ($connection, $tripId): void {
+            $connection->executeStatement('UPDATE trip_segment SET capacity = 1 WHERE trip_id = ?', [$tripId]);
+        });
+
+        try {
+            $this->book(from: 0, to: 1, seats: 2, service: $this->bookTripWith($gateway));
+            self::fail('L\'écriture aurait dû échouer.');
+        } catch (DriverException) {
+        }
+
+        self::assertSame([25_000], $gateway->charges);
+        self::assertSame([25_000], $gateway->refunds, 'Le débit est remboursé.');
+        self::assertSame(0, (int) $connection->fetchOne('SELECT COUNT(*) FROM booking'));
+        self::assertSame(0, (int) $connection->fetchOne('SELECT COUNT(*) FROM payment'));
+    }
+
+    private function bookTripWith(SpyPaymentGateway $gateway): BookTrip
+    {
+        $container = self::getContainer();
+
+        return new BookTrip(
+            $this->entityManager(),
+            $this->bookings(),
+            $container->get(PortionQuoter::class),
+            $container->get(ClockInterface::class),
+            $container->get(EventDispatcherInterface::class),
+            $gateway,
+            new NullLogger(),
+        );
+    }
+
+    private function book(int $from, int $to, int $seats = 1, ?string $key = null, ?User $passenger = null, ?Trip $trip = null, string $card = '4242 4242 4242 4242', ?BookTrip $service = null): Booking
+    {
+        return ($service ?? self::getContainer()->get(BookTrip::class))(
             $passenger ?? $this->passenger,
-            new BookingRequest($trip ?? $this->trip, $from, $to, $seats, $key ?? Uuid::v4()->toRfc4122()),
+            new BookingRequest($trip ?? $this->trip, $from, $to, $seats, $key ?? Uuid::v4()->toRfc4122(), CardDetails::fromInput($card, '12/28', '123', new \DateTimeImmutable(self::NOW))),
         );
     }
 

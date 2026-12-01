@@ -52,11 +52,32 @@
                     <input type="hidden" name="places" value="{{ seats }}">
                     <input type="hidden" name="cle" value="{{ idempotency_key }}">
                     <input type="hidden" name="_token" value="{{ csrf_token('book-trip-' ~ trip.id) }}">
-                    <button type="submit" class="btn-block" data-turbo-submits-with="Réservation en cours…">
-                        <twig:Icon name="check-circle" size="18" />Confirmer la réservation
+
+                    <fieldset class="card-fields">
+                        <legend>Paiement par carte</legend>
+                        {# Les champs de carte ne sont jamais préremplis : un numéro ne revient pas dans le HTML. #}
+                        <div class="field">
+                            <label for="carte_numero">Numéro de carte</label>
+                            <input type="text" id="carte_numero" name="carte_numero" inputmode="numeric" autocomplete="cc-number" placeholder="1234 5678 9012 3456" required>
+                        </div>
+                        <div class="form-grid">
+                            <div class="field">
+                                <label for="carte_expiration">Expiration (MM/AA)</label>
+                                <input type="text" id="carte_expiration" name="carte_expiration" inputmode="numeric" autocomplete="cc-exp" placeholder="MM/AA" maxlength="5" required>
+                            </div>
+                            <div class="field">
+                                <label for="carte_cvc">Cryptogramme (CVC)</label>
+                                <input type="text" id="carte_cvc" name="carte_cvc" inputmode="numeric" autocomplete="cc-csc" maxlength="3" required>
+                            </div>
+                        </div>
+                        <p class="help-text test-cards">Paiement simulé, aucune somme n'est débitée. Carte acceptée : 4242 4242 4242 4242. Une carte se terminant par 0002 est refusée.</p>
+                    </fieldset>
+
+                    <button type="submit" class="btn-block" data-turbo-submits-with="Paiement en cours…">
+                        <twig:Icon name="banknote" size="18" />Payer {{ quote.totalCents|dh }} et réserver
                     </button>
                 </form>
-                <p class="help-text">La réservation est confirmée immédiatement. Le prix est figé : il ne changera plus.</p>
+                <p class="help-text">Le prix est figé : il ne changera plus.</p>
             {% else %}
                 <a class="btn btn-secondary btn-block" href="{{ path('app_trip_show', {id: trip.id}) }}">Choisir une autre portion</a>
             {% endif %}

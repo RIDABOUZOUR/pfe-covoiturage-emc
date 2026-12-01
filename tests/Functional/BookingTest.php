@@ -222,6 +222,11 @@ final class BookingTest extends WebTestCase
      */
     private function confirm(Crawler $recap, array $override = []): void
     {
-        $this->client->submit($recap->filter('form.booking-form')->form($override));
+        $this->client->submit($recap->filter('form.booking-form')->form([
+            'carte_numero' => '4242 4242 4242 4242',
+            'carte_expiration' => '12/28',
+            'carte_cvc' => '123',
+            ...$override,
+        ]));
     }
 }

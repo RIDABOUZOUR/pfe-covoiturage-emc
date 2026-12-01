@@ -10,6 +10,7 @@ use App\Domain\Fleet\RegisterVehicle;
 use App\Domain\Fleet\VehicleData;
 use App\Domain\Geography\CityName;
 use App\Domain\Geography\SaveCity;
+use App\Domain\Payment\CardDetails;
 use App\Domain\Trip\PublishTrip;
 use App\Domain\Trip\StopData;
 use App\Domain\Trip\TripData;
@@ -128,7 +129,8 @@ final readonly class DemoLoader
             foreach ($trip->getStops() as $stop) {
                 $positions[$stop->getCity()->getName()] = $stop->getPosition();
             }
-            ($this->bookTrip)($passenger, new BookingRequest($trip, $positions[$data['from']], $positions[$data['to']], $data['seats'], $data['key']));
+            $card = CardDetails::fromInput(DemoTrips::TEST_CARD, $this->clock->now()->modify('+2 years')->format('m/y'), '123', $this->clock->now());
+            ($this->bookTrip)($passenger, new BookingRequest($trip, $positions[$data['from']], $positions[$data['to']], $data['seats'], $data['key'], $card));
             ++$created;
         }
 

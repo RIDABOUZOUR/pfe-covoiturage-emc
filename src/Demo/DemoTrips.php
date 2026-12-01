@@ -14,6 +14,9 @@ final class DemoTrips
     /** Mot de passe commun des comptes de démonstration, à utiliser pour se connecter pendant la soutenance. */
     public const PASSWORD = 'demo-covoiturage';
 
+    /** US-17 : carte de test acceptée par la banque simulée ; une carte se terminant par 0002 est refusée. */
+    public const TEST_CARD = '4242 4242 4242 4242';
+
     /**
      * @return list<array{
      *     email: string, firstName: string, lastName: string, phone: string,

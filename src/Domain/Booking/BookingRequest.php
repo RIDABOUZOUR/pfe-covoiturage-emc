@@ -2,11 +2,12 @@
 
 namespace App\Domain\Booking;
 
+use App\Domain\Payment\CardDetails;
 use App\Entity\Trip;
 
 /**
- * Demande de réservation : la portion (positions de montée et de descente), le nombre de places et la clé
- * d'idempotence générée à l'affichage du récapitulatif (US-19).
+ * Demande de réservation : la portion (positions de montée et de descente), le nombre de places, la clé
+ * d'idempotence générée à l'affichage du récapitulatif (US-19) et la carte qui paie (US-17).
  */
 final readonly class BookingRequest
 {
@@ -19,6 +20,7 @@ final readonly class BookingRequest
         public int $to,
         public int $seats,
         public string $idempotencyKey,
+        public CardDetails $card,
     ) {
     }
 }

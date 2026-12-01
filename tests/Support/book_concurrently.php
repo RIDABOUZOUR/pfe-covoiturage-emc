@@ -11,6 +11,7 @@
 use App\Domain\Booking\BookingRefused;
 use App\Domain\Booking\BookingRequest;
 use App\Domain\Booking\BookTrip;
+use App\Domain\Payment\CardDetails;
 use App\Entity\Trip;
 use App\Entity\User;
 use App\Kernel;
@@ -38,7 +39,8 @@ while (microtime(true) < (float) $startAt) {
 }
 
 try {
-    $container->get(BookTrip::class)($passenger, new BookingRequest($trip, 0, $last, 1, Uuid::v4()->toRfc4122()));
+    $card = CardDetails::fromInput('4242 4242 4242 4242', '12/40', '123', new DateTimeImmutable());
+    $container->get(BookTrip::class)($passenger, new BookingRequest($trip, 0, $last, 1, Uuid::v4()->toRfc4122(), $card));
     echo 'confirmed';
 } catch (BookingRefused) {
     echo 'refused';

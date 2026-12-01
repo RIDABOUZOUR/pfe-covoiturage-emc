@@ -9,6 +9,7 @@ use App\Domain\Booking\CannotBookOwnTrip;
 use App\Domain\Booking\InvalidBookingRequest;
 use App\Domain\Booking\NotEnoughSeats;
 use App\Domain\Booking\TripNotBookable;
+use App\Domain\Payment\CardDetails;
 use App\Domain\Trip\PortionQuoter;
 use App\Domain\Trip\TripStatus;
 use App\Entity\Booking;
@@ -29,7 +30,7 @@ use Symfony\Component\Uid\Uuid;
  * US-15 : réserver une portion de trajet. La fiche publique mène au récapitulatif, qui confirme en POST.
  *
  * Le récapitulatif porte une clé d'idempotence générée à l'affichage : renvoyer le même formulaire (double
- * clic, retour arrière) ne crée pas de seconde réservation (US-19). Les règles sont dans BookTrip ; ce
+ * clic, retour arrière) ne crée pas de seconde réservation (US-19). Il demande aussi la carte qui paie (US-17). Les règles sont dans BookTrip ; ce
  * contrôleur ne fait qu'afficher leur résultat.
  */
 #[IsGranted('IS_AUTHENTICATED')]
@@ -57,7 +58,14 @@ final class BookingController extends AbstractController
         }
 
         try {
-            $booking = $bookTrip($user, new BookingRequest($trip, $from, $to, $seats, $key));
+            // US-17 : la carte est contrôlée ici, puis débitée par BookTrip. Elle n'est jamais réaffichée.
+            $card = CardDetails::fromInput(
+                $input->getString('carte_numero'),
+                $input->getString('carte_expiration'),
+                $input->getString('carte_cvc'),
+                $this->clock->now(),
+            );
+            $booking = $bookTrip($user, new BookingRequest($trip, $from, $to, $seats, $key, $card));
         } catch (BookingRefused $e) {
             return $this->recap($trip, $user, $from, $to, $seats, $key, $e->getMessage(), Response::HTTP_UNPROCESSABLE_ENTITY);
         }
