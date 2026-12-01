@@ -4,8 +4,10 @@ namespace App\Repository;
 
 use App\Domain\Trip\TripStatus;
 use App\Entity\Trip;
+use App\Entity\User;
 use App\Entity\Vehicle;
 use Doctrine\Bundle\DoctrineBundle\Repository\ServiceEntityRepository;
+use Doctrine\ORM\QueryBuilder;
 use Doctrine\Persistence\ManagerRegistry;
 
 /**
@@ -13,6 +15,8 @@ use Doctrine\Persistence\ManagerRegistry;
  */
 class TripRepository extends ServiceEntityRepository
 {
+    private const NOT_ARRIVED_STOP = 'SELECT 1 FROM App\\Entity\\TripStop na WHERE na.trip = t AND na.arrivalAt > :now';
+
     public function __construct(ManagerRegistry $registry)
     {
         parent::__construct($registry, Trip::class);
@@ -48,21 +52,86 @@ class TripRepository extends ServiceEntityRepository
      */
     public function seatsOnUnfinishedTrips(Vehicle $vehicle, \DateTimeImmutable $now): array
     {
-        /** @var list<int|string> $seats */
-        $seats = $this->createQueryBuilder('t')
+        $qb = $this->createQueryBuilder('t')
             ->select('t.totalSeats')
             ->distinct()
-            ->join('t.stops', 's')
             ->where('t.vehicle = :vehicle')
-            ->andWhere('t.status = :published')
-            ->andWhere('s.arrivalAt > :now')
-            ->setParameter('vehicle', $vehicle)
-            ->setParameter('published', TripStatus::Published)
-            ->setParameter('now', $now->setTimezone(new \DateTimeZone('UTC')))
-            ->getQuery()
-            ->getSingleColumnResult();
+            ->setParameter('vehicle', $vehicle);
+        $this->onlyUnfinished($qb, $now);
+
+        /** @var list<int|string> $seats */
+        $seats = $qb->getQuery()->getSingleColumnResult();
 
         return array_map(intval(...), $seats);
+    }
+
+    /**
+     * US-10 : trajets du conducteur en cours ou à venir, du plus proche au plus lointain.
+     *
+     * @return list<Trip>
+     */
+    public function findUpcomingForDriver(User $driver, \DateTimeImmutable $now): array
+    {
+        $qb = $this->createQueryBuilder('t')
+            ->where('t.driver = :driver')
+            ->setParameter('driver', $driver)
+            ->orderBy('t.departureAt', 'ASC')
+            ->addOrderBy('t.id', 'ASC');
+        $this->onlyUnfinished($qb, $now);
+
+        /** @var list<Trip> $trips */
+        $trips = $qb->getQuery()->getResult();
+
+        return $trips;
+    }
+
+    /**
+     * US-10 : historique du conducteur (trajets arrivés, annulés ou terminés), du plus récent au plus ancien.
+     *
+     * @return list<Trip>
+     */
+    public function findHistoryForDriver(User $driver, \DateTimeImmutable $now, int $page = 1, int $perPage = 10): array
+    {
+        /** @var list<Trip> $trips */
+        $trips = $this->historyQuery($driver, $now)
+            ->orderBy('t.departureAt', 'DESC')
+            ->addOrderBy('t.id', 'DESC')
+            ->setFirstResult(max(0, $page - 1) * $perPage)
+            ->setMaxResults($perPage)
+            ->getQuery()
+            ->getResult();
+
+        return $trips;
+    }
+
+    public function countHistoryForDriver(User $driver, \DateTimeImmutable $now): int
+    {
+        return (int) $this->historyQuery($driver, $now)
+            ->select('COUNT(t.id)')
+            ->getQuery()
+            ->getSingleScalarResult();
+    }
+
+    private function historyQuery(User $driver, \DateTimeImmutable $now): QueryBuilder
+    {
+        return $this->createQueryBuilder('t')
+            ->where('t.driver = :driver')
+            ->andWhere(\sprintf('t.status <> :published OR NOT EXISTS (%s)', self::NOT_ARRIVED_STOP))
+            ->setParameter('driver', $driver)
+            ->setParameter('published', TripStatus::Published)
+            ->setParameter('now', $now->setTimezone(new \DateTimeZone('UTC')));
+    }
+
+    /**
+     * « En cours ou à venir » : publié, et au moins une étape dont l'arrivée n'est pas passée.
+     * Même définition pour le garde-fou des véhicules (US-07) et l'espace conducteur (US-10).
+     */
+    private function onlyUnfinished(QueryBuilder $qb, \DateTimeImmutable $now): void
+    {
+        $qb->andWhere('t.status = :published')
+            ->andWhere(\sprintf('EXISTS (%s)', self::NOT_ARRIVED_STOP))
+            ->setParameter('published', TripStatus::Published)
+            ->setParameter('now', $now->setTimezone(new \DateTimeZone('UTC')));
     }
 
     public function vehicleHasAnyTrip(Vehicle $vehicle): bool
