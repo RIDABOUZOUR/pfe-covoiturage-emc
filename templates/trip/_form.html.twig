@@ -19,6 +19,10 @@
                 {{ form_row(stop.priceCents) }}
             {% endif %}
         </div>
+        {% if not first and not locked %}
+            {# US-28 : la suggestion de prix de ce tronçon, remplie par le contrôleur price-suggest. #}
+            <p class="price-hint" data-price-hint hidden></p>
+        {% endif %}
         {% if planned_at %}
             <p class="planned-at"><twig:Icon name="clock" size="16" />Horaire annoncé : {{ planned_at|date('d/m/Y H:i') }}</p>
         {% endif %}
@@ -46,7 +50,10 @@
     </section>
 
     <section class="form-section" aria-labelledby="trip-stops-title"
-             data-controller="trip-stops"
+             data-controller="trip-stops{{ locked ? '' : ' price-suggest' }}"
+             {% if not locked %}data-action="change->price-suggest#clear"
+             data-price-suggest-url-value="{{ path('app_trip_suggest_prices') }}"
+             data-price-suggest-token-value="{{ csrf_token('trip-price-suggest') }}"{% endif %}
              data-trip-stops-prototype-value="{{ locked ? '' : _self.stop_row(form.stops.vars.prototype, false, false, null)|e('html_attr') }}"
              data-trip-stops-index-value="{{ form.stops|length > 0 ? max(form.stops|keys) + 1 : 0 }}"
              data-trip-stops-min-value="{{ locked ? form.stops|length : 2 }}"
@@ -60,7 +67,12 @@
         </div>
         {% do form.stops.setRendered %}
         {% if not locked %}
-            <button type="button" class="btn btn-secondary trip-stop-add" data-action="trip-stops#add" data-trip-stops-target="addButton"><twig:Icon name="plus" size="18" />Ajouter une étape</button>
+            <div class="trip-stops-actions">
+                <button type="button" class="btn btn-secondary trip-stop-add" data-action="trip-stops#add" data-trip-stops-target="addButton"><twig:Icon name="plus" size="18" />Ajouter une étape</button>
+                {# US-28 : un prix par tronçon d'après la distance par la route (OSRM), au clic seulement. #}
+                <button type="button" class="btn btn-secondary price-suggest-button" data-action="price-suggest#suggest" data-price-suggest-target="button"><twig:Icon name="route" size="18" />Suggérer les prix</button>
+            </div>
+            <p class="price-suggest-status" role="status" aria-live="polite" data-price-suggest-target="status">Prix suggéré : 0,70 DH par km de route, arrondi aux 5 DH supérieurs. Vous pouvez le modifier.</p>
         {% endif %}
     </section>
 
