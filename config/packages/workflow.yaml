@@ -1,2 +1,25 @@
+# Cycle de vie d'un trajet (docs/diagrams/05-etats-trajet.drawio).
+# Le statut est l'enum App\Domain\Trip\TripStatus, lu et écrit par Trip::getStatus()/setStatus().
 framework:
-    workflows: null
+    workflows:
+        trip:
+            type: state_machine
+            marking_store:
+                type: method
+                property: status
+            supports:
+                - App\Entity\Trip
+            initial_marking: published
+            places:
+                - published
+                - cancelled
+                - completed
+            transitions:
+                # US-12 : annulation par le conducteur, avant le départ.
+                cancel:
+                    from: published
+                    to: cancelled
+                # Clôture automatique quand la dernière étape est passée.
+                complete:
+                    from: published
+                    to: completed
