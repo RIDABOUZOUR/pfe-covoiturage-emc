@@ -34,7 +34,8 @@
                             <span class="price">{{ match.quote.priceCents|dh }} par place
                                 {%- if criteria.seats > 1 %} · {{ match.quote.totalCents|dh }} pour {{ criteria.seats }} places{% endif %}</span>
                             <span class="free-seats">{{ match.quote.freeSeats }} {{ match.quote.freeSeats > 1 ? 'places restantes' : 'place restante' }}</span>
-                            <span class="driver">avec {{ match.trip.driver.firstName }} · <span class="rating">Pas encore d'avis</span></span>
+                            <span class="driver">avec {{ match.trip.driver.publicName }} · <span class="rating">Pas encore d'avis</span></span>
+                            <a href="{{ path('app_trip_show', {id: match.trip.id, montee: match.quote.boarding.position, descente: match.quote.alighting.position, places: criteria.seats}) }}">Voir le trajet</a>
                         </li>
                     {% endfor %}
                 </ul>

@@ -41,7 +41,7 @@ final class SearchTripsTest extends WebTestCase
         // Agadir 08:00 → Essaouira 10:00 → Casablanca 12:00 le 2 décembre, 100 DH le tronçon, 3 places.
         $this->trip = TripFactory::new()
             ->through([$this->agadir, $this->essaouira, $this->casablanca], new \DateTimeImmutable('2026-12-02 08:00:00+00:00'))
-            ->create(['vehicle' => VehicleFactory::createOne(['owner' => UserFactory::createOne(['firstName' => 'Youssef'])])]);
+            ->create(['vehicle' => VehicleFactory::createOne(['owner' => UserFactory::createOne(['firstName' => 'Youssef', 'lastName' => 'Alaoui'])])]);
     }
 
     public function testLeFormulaireDeLAccueilMeneAuxResultats(): void
@@ -64,7 +64,7 @@ final class SearchTripsTest extends WebTestCase
         self::assertSelectorTextSame($result.' .itinerary', 'Agadir → Essaouira → Casablanca');
         self::assertSelectorTextSame($result.' .price', "100,00\u{00A0}DH par place · 200,00\u{00A0}DH pour 2 places");
         self::assertSelectorTextSame($result.' .free-seats', '3 places restantes');
-        self::assertSelectorTextSame($result.' .driver', 'avec Youssef · Pas encore d\'avis');
+        self::assertSelectorTextSame($result.' .driver', 'avec Youssef A. · Pas encore d\'avis');
     }
 
     public function testUnVisiteurPeutChercherSansCompte(): void
