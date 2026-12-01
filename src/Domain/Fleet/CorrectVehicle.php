@@ -11,15 +11,23 @@ use Doctrine\ORM\EntityManagerInterface;
  */
 final readonly class CorrectVehicle
 {
-    public function __construct(private EntityManagerInterface $entityManager)
-    {
+    public function __construct(
+        private EntityManagerInterface $entityManager,
+        private VehicleUsage $usage,
+    ) {
     }
 
     /**
-     * @throws PlateAlreadyRegistered si un autre véhicule a pris cette immatriculation entre-temps
+     * @throws PlateAlreadyRegistered  si un autre véhicule a pris cette immatriculation entre-temps
+     * @throws SeatsBelowUpcomingOffer si un trajet à venir propose plus de places que le nouveau nombre (US-07)
      */
     public function __invoke(Vehicle $vehicle): void
     {
+        $offered = $this->usage->maxSeatsOfferedOnUpcomingTrips($vehicle);
+        if ($vehicle->getSeats() < $offered) {
+            throw new SeatsBelowUpcomingOffer($offered);
+        }
+
         $vehicle->setPlate(Plate::normalize($vehicle->getPlate()));
         $vehicle->setBrand(trim($vehicle->getBrand()));
         $vehicle->setModel(trim($vehicle->getModel()));

@@ -2,11 +2,13 @@
 
 namespace App\Controller;
 
+use App\Domain\Fleet\DeleteVehicle;
 use App\Domain\Fleet\PlateAlreadyRegistered;
 use App\Domain\Fleet\RegisterVehicle;
 use App\Domain\Fleet\SeatsBelowUpcomingOffer;
 use App\Domain\Fleet\UpdateVehicle;
 use App\Domain\Fleet\VehicleData;
+use App\Domain\Fleet\VehicleInUse;
 use App\Entity\User;
 use App\Entity\Vehicle;
 use App\Form\VehicleType;
@@ -88,5 +90,30 @@ final class VehicleController extends AbstractController
         }
 
         return $this->render('vehicle/edit.html.twig', ['form' => $form, 'vehicle' => $vehicle]);
+    }
+
+    /**
+     * US-07 : je supprime un de mes véhicules, sauf s'il est prévu pour un trajet à venir.
+     */
+    #[Route('/{id}/supprimer', name: 'app_vehicle_delete', requirements: ['id' => '\d+'], methods: ['POST'])]
+    #[IsGranted(VehicleVoter::DELETE, 'vehicle')]
+    public function delete(Vehicle $vehicle, Request $request, DeleteVehicle $deleteVehicle, VehicleRepository $vehicles, #[CurrentUser] User $user): Response
+    {
+        if (!$this->isCsrfTokenValid('delete-vehicle-'.$vehicle->getId(), $request->getPayload()->getString('_token'))) {
+            $this->addFlash('danger', 'La demande a expiré : veuillez réessayer.');
+
+            return $this->redirectToRoute('app_vehicle_index');
+        }
+
+        try {
+            $deleteVehicle($vehicle);
+            $this->addFlash('success', $vehicles->ownerHasAny($user)
+                ? 'Véhicule supprimé.'
+                : 'Véhicule supprimé : vous n\'êtes plus conducteur.');
+        } catch (VehicleInUse $e) {
+            $this->addFlash('danger', $e->getMessage());
+        }
+
+        return $this->redirectToRoute('app_vehicle_index');
     }
 }

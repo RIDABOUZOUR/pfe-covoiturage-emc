@@ -3,7 +3,10 @@
 namespace App\Controller\Admin;
 
 use App\Domain\Fleet\CorrectVehicle;
+use App\Domain\Fleet\DeleteVehicle;
 use App\Domain\Fleet\PlateAlreadyRegistered;
+use App\Domain\Fleet\SeatsBelowUpcomingOffer;
+use App\Domain\Fleet\VehicleInUse;
 use App\Entity\User;
 use App\Entity\Vehicle;
 use Doctrine\ORM\EntityManagerInterface;
@@ -22,15 +25,18 @@ use EasyCorp\Bundle\EasyAdminBundle\Filter\NumericFilter;
 /**
  * US-06 : l'administrateur consulte et corrige les véhicules.
  *
- * Les véhicules sont créés par les conducteurs ; leur suppression attend les règles d'US-07.
- * Le propriétaire n'est jamais modifiable. Les corrections passent par CorrectVehicle.
+ * Les véhicules sont créés par les conducteurs. Le propriétaire n'est jamais modifiable.
+ * Corrections et suppressions passent par CorrectVehicle et DeleteVehicle : l'administrateur respecte
+ * les mêmes règles que le propriétaire (US-07), d'où l'absence de suppression groupée.
  *
  * @extends AbstractCrudController<Vehicle>
  */
 final class VehicleCrudController extends AbstractCrudController
 {
-    public function __construct(private readonly CorrectVehicle $correctVehicle)
-    {
+    public function __construct(
+        private readonly CorrectVehicle $correctVehicle,
+        private readonly DeleteVehicle $deleteVehicle,
+    ) {
     }
 
     public static function getEntityFqcn(): string
@@ -52,7 +58,7 @@ final class VehicleCrudController extends AbstractCrudController
 
     public function configureActions(Actions $actions): Actions
     {
-        return $actions->disable(Action::NEW, Action::DELETE, Action::BATCH_DELETE);
+        return $actions->disable(Action::NEW, Action::BATCH_DELETE);
     }
 
     public function configureFields(string $pageName): iterable
@@ -80,7 +86,17 @@ final class VehicleCrudController extends AbstractCrudController
     {
         try {
             ($this->correctVehicle)($entityInstance);
-        } catch (PlateAlreadyRegistered $e) {
+        } catch (PlateAlreadyRegistered|SeatsBelowUpcomingOffer $e) {
+            $this->addFlash('danger', $e->getMessage());
+        }
+    }
+
+    public function deleteEntity(EntityManagerInterface $entityManager, object $entityInstance): void
+    {
+        try {
+            ($this->deleteVehicle)($entityInstance);
+            $this->addFlash('success', \sprintf('Le véhicule %s a été supprimé.', $entityInstance->getPlate()));
+        } catch (VehicleInUse $e) {
             $this->addFlash('danger', $e->getMessage());
         }
     }

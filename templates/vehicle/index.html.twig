@@ -27,6 +27,11 @@
                         <td>{{ vehicle.seats }}</td>
                         <td>
                             <a href="{{ path('app_vehicle_edit', {id: vehicle.id}) }}">Modifier</a>
+                            <form method="post" action="{{ path('app_vehicle_delete', {id: vehicle.id}) }}"
+                                  data-turbo-confirm="Supprimer le véhicule {{ vehicle.plate }} ?">
+                                <input type="hidden" name="_token" value="{{ csrf_token('delete-vehicle-' ~ vehicle.id) }}">
+                                <button type="submit">Supprimer</button>
+                            </form>
                         </td>
                     </tr>
                 {% endfor %}
