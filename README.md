@@ -1,0 +1,176 @@
+# Covoiturage régional
+
+Plateforme de covoiturage entre les villes d'une région marocaine. Projet de fin d'études, Challenge EMC, sujet 3.
+
+Un conducteur publie un trajet avec des étapes, par exemple Agadir → Essaouira → Safi → Casablanca, et fixe le prix de chaque tronçon. Un passager cherche un trajet entre deux villes, qui peuvent être des étapes intermédiaires, et voit le prix et les places de sa portion.
+
+- Spécifications métier (user stories US-01 à US-30) : [docs/PLAN.md](docs/PLAN.md)
+- Décisions et hypothèses prises en cours de route : [docs/DECISIONS.md](docs/DECISIONS.md)
+- Énoncé : [docs/enonce/](docs/enonce/) ; diagrammes draw.io : [docs/diagrams/](docs/diagrams/)
+
+## Ce qui fonctionne aujourd'hui
+
+| Domaine | User stories |
+|---|---|
+| Comptes : inscription, connexion, contrôle d'accès | US-01 à US-04 |
+| Back-office EasyAdmin : villes, utilisateurs, véhicules, trajets | US-05, US-06 |
+| Véhicules : devenir conducteur, modifier, supprimer ou archiver | US-07 |
+| Trajets : publier avec étapes, prix par tronçon, espace conducteur, modifier, annuler | US-08 à US-12 |
+| Passagers : rechercher un trajet, consulter sa fiche et le prix d'une portion | US-13, US-14 |
+
+La réservation (US-15 et suivantes) n'est pas encore faite. Les emails aux passagers seront envoyés à partir d'US-15.
+
+## Stack
+
+- Symfony 7.4, PHP 8.5, MySQL 8.4, Doctrine ORM et migrations
+- Twig, Turbo et Stimulus (AssetMapper, sans Node)
+- EasyAdmin pour le back-office
+- PHPUnit, Foundry, PHPStan niveau 6, PHP-CS-Fixer
+- Docker Compose : MySQL, Mailpit, PHP-FPM et nginx
+
+## Lancer le projet avec Docker Compose
+
+### Prérequis
+
+- Docker et Docker Compose v2 (`docker compose version`)
+- Git
+- Les ports **8080** (application), **3307** (MySQL) et **8025** (Mailpit) libres sur la machine
+
+### 1. Récupérer le code et créer le fichier `.env`
+
+```bash
+git clone https://github.com/RIDABOUZOUR/pfe-covoiturage-emc.git
+cd pfe-covoiturage-emc
+cp .env.example .env
+```
+
+Dans `.env`, renseignez `APP_SECRET`, laissé vide dans le modèle. Générez une valeur avec :
+
+```bash
+openssl rand -hex 16
+```
+
+Le fichier `.env` n'est jamais commité. `.env.example` sert de modèle et ne contient que des identifiants de développement.
+
+### 2. Démarrer les conteneurs
+
+```bash
+docker compose up -d --build
+```
+
+| Service | Rôle | Adresse |
+|---|---|---|
+| `web` | nginx | http://127.0.0.1:8080 |
+| `php` | PHP-FPM 8.5 et Composer | interne |
+| `db` | MySQL 8.4 (bases `covoiturage` et `covoiturage_test`) | 127.0.0.1:3307 |
+| `mailpit` | boîte mail de test | http://127.0.0.1:8025 |
+
+Dans le conteneur `php`, `DATABASE_URL` et `MAILER_DSN` pointent déjà vers `db` et `mailpit` : il n'y a rien à modifier dans `.env` pour ça.
+
+### 3. Installer les dépendances, créer le schéma, charger les données de démonstration
+
+```bash
+docker compose exec php composer install
+docker compose exec php php bin/console doctrine:migrations:migrate -n
+docker compose exec php php bin/console app:demo:load
+```
+
+`composer install` installe aussi les assets JavaScript (`importmap:install`). Vous pouvez relancer `app:demo:load` sans risque : la commande ne crée pas de doublons.
+
+### 4. Ouvrir l'application
+
+http://127.0.0.1:8080
+
+Les données de démonstration contiennent les villes de la région et trois conducteurs avec leurs trajets à venir. Tous ont le mot de passe `demo-covoiturage` :
+
+- `youssef.alaoui@example.test`
+- `salma.bennani@example.test`
+- `karim.idrissi@example.test`
+
+Ces adresses sont fictives (le domaine `example.test` est réservé) et les numéros de téléphone aussi.
+
+Pour essayer :
+1. Sur l'accueil, cherchez **Essaouira → Casablanca** à la date du premier trajet de Youssef, puis cliquez sur « Voir le trajet ». La portion coûte 265,00 DH par place.
+2. Connectez-vous comme Youssef, puis ouvrez **Mes trajets** pour publier, modifier ou annuler un trajet.
+
+Pour le **back-office**, il faut un compte administrateur. Donnez ce rôle à un compte existant, par exemple un compte que vous venez de créer avec « Créer un compte » :
+
+```bash
+docker compose exec php php bin/console app:user:promote votre.email@example.test
+```
+
+Le lien « Back-office » apparaît alors dans le menu, vers http://127.0.0.1:8080/admin.
+
+## Lancer les tests
+
+Les tests utilisent la base `covoiturage_test`, créée automatiquement au premier démarrage de MySQL. Aucun test n'appelle Internet, et le temps y est simulé (`MockClock`).
+
+```bash
+# Suite complète. La limite mémoire par défaut de l'image (128M) est juste :
+# un arrêt prématuré de PHP a été observé une fois sans cette option.
+docker compose exec php php -d memory_limit=512M bin/phpunit
+
+# Ordre aléatoire, pour repérer les tests qui dépendent les uns des autres
+docker compose exec php php -d memory_limit=512M bin/phpunit --order-by=random
+
+# Analyse statique et style
+docker compose exec php php vendor/bin/phpstan analyse --memory-limit=512M
+docker compose exec php php vendor/bin/php-cs-fixer fix --dry-run --diff
+```
+
+> **Limite connue dans le conteneur.** La bibliothèque ICU de l'image Alpine embarque des données de fuseaux horaires plus anciennes (2025b) que celles de PHP (2026.6). Pour décembre 2026, elles ne donnent pas le même décalage pour Casablanca. Les dates écrites en toutes lettres (« mercredi 2 décembre à 09:00 ») sont donc décalées d'une heure par rapport aux horaires seuls (« 08:00 »), et 2 tests fonctionnels échouent dans le conteneur. En local, avec les données à jour de la machine, toute la suite passe. Voir [docs/DECISIONS.md](docs/DECISIONS.md).
+
+## Développement en local, sans le conteneur PHP
+
+C'est la façon de travailler au quotidien : seuls MySQL et Mailpit tournent dans Docker.
+
+Prérequis : PHP 8.5 (extensions `intl`, `pdo_mysql`, `zip`) et la [Symfony CLI](https://symfony.com/download).
+
+```bash
+cp .env.example .env          # puis renseigner APP_SECRET
+docker compose up -d db mailpit
+composer install
+php bin/console doctrine:migrations:migrate -n
+php bin/console app:demo:load
+symfony serve                 # http://127.0.0.1:8000
+php bin/phpunit
+```
+
+`.env.example` pointe déjà vers MySQL sur `127.0.0.1:3307`. Pour recevoir les emails dans Mailpit, mettez `MAILER_DSN=smtp://127.0.0.1:1025` dans `.env` ou dans `.env.local`.
+
+## Dépannage
+
+- **Port déjà utilisé** : MySQL est publié sur le port 3307, parce que le 3306 est souvent pris par un MySQL local. Si 8080, 3307 ou 8025 est occupé, changez le port à gauche des `:` dans un fichier `compose.override.yaml`, que Docker Compose lit automatiquement.
+- **Fichiers appartenant à `root` (Linux)** : les commandes lancées avec `docker compose exec php …` tournent en `root`. Les fichiers créés dans le dossier du projet (`vendor/`, `var/`, `.phpunit.cache/`) lui appartiennent alors. Si vous repassez ensuite au développement local, rendez-les à votre utilisateur :
+  ```bash
+  sudo chown -R "$(id -u):$(id -g)" vendor var assets/vendor public/bundles .phpunit.cache
+  ```
+- **SELinux (Fedora)** : les volumes sont montés avec l'option `:z` dans `compose.yaml`. Il n'y a rien à faire.
+- **Repartir de zéro** : la commande suivante supprime les conteneurs et la base de données. Reprenez ensuite à l'étape 2.
+  ```bash
+  docker compose down -v
+  ```
+
+## Organisation du code
+
+```
+src/
+  Domain/        logique métier par domaine (Account, Fleet, Geography, Trip, Money) : services, DTO, exceptions
+  Entity/        entités Doctrine
+  Repository/    requêtes Doctrine
+  Controller/    contrôleurs fins, qui délèguent au domaine ; Admin/ pour EasyAdmin
+  Form/          formulaires Symfony
+  Security/      voters (droits sur les véhicules et les trajets)
+  Twig/          filtres et fonctions d'affichage (prix en DH, statut d'un trajet)
+templates/       vues Twig
+assets/          contrôleurs Stimulus
+migrations/      migrations Doctrine
+tests/           Unit/, Integration/, Functional/
+docker/          image PHP, configuration nginx, initialisation MySQL
+```
+
+Quelques règles du projet. Les règles complètes sont dans [CLAUDE.md](CLAUDE.md) et [docs/DECISIONS.md](docs/DECISIONS.md).
+- **Argent** : les montants sont stockés en centimes de dirham (`*_cents`).
+- **Dates** : elles sont stockées en UTC et affichées à l'heure de Casablanca. Le temps passe toujours par `ClockInterface`.
+- **Logique métier** : elle se trouve dans `src/Domain`. Les statuts sont des enums PHP, et le cycle de vie d'un trajet passe par `symfony/workflow`.
+- **Commits** : petits et fréquents, au format Conventional Commits en français. Le code produit avec l'IA est signalé par le trailer `Co-Authored-By`.

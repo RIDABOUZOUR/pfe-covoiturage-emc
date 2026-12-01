@@ -493,3 +493,18 @@ Les plus récentes en bas.
 
 ### PortionQuoter partagé
 - **Décision** : le calcul du prix et des places restantes d'une portion est sorti de `SearchTrips` pour aller dans `PortionQuoter`. Il sert à la recherche, à la fiche, puis servira à la réservation (US-15), où le prix sera figé.
+
+## 2026-12-01 : image Docker et données ICU
+
+### Locales ICU complètes dans l'image PHP
+- **Constat** : sur Alpine, `icu-libs` ne contient que les données de l'anglais. Dans le conteneur, `format_datetime(locale: 'fr')` affichait donc « Wednesday 2 December », et 4 tests fonctionnels échouaient.
+- **Décision** : le Dockerfile installe aussi `icu-data-full`.
+
+### Limite connue : fuseaux d'ICU plus anciens que ceux de PHP dans l'image
+- **Constat** : dans l'image, ICU 78.1 embarque les fuseaux 2025b, alors que PHP utilise ceux du système (2026.6). Pour décembre 2026, ICU place Casablanca à UTC+1 et PHP à UTC+0.
+  - Les dates écrites en toutes lettres (`format_datetime`, qui passe par ICU) sont donc décalées d'une heure par rapport aux horaires seuls (`|date`, qui passe par PHP).
+  - 2 tests fonctionnels échouent dans le conteneur. En local, ICU et PHP ont les mêmes données (2026), et tout passe.
+- **Pistes, à décider** :
+  - (a) faire toutes les conversions de fuseau en PHP, et ne demander à ICU que les noms de jours et de mois, sur une date déjà convertie : une seule source de vérité ;
+  - (b) fournir à ICU des données de fuseaux à jour dans l'image (`ICU_TIMEZONE_FILES_DIR`).
+- **En attendant** : la limite est signalée dans le README.
