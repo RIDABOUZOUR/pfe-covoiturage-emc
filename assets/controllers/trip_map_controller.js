@@ -13,7 +13,8 @@ export default class extends Controller {
 
     connect() {
         const routeColor = getComputedStyle(this.element).getPropertyValue('--color-route').trim() || '#0e5e63';
-        this.map = L.map(this.element, { scrollWheelZoom: false, attributionControl: false });
+        // zoomSnap fin : le cadrage serre le tracé au lieu d'arrondir au niveau de zoom entier inférieur.
+        this.map = L.map(this.element, { scrollWheelZoom: false, attributionControl: false, zoomSnap: 0.25 });
         L.control.attribution({ prefix: false }).addTo(this.map);
         L.tileLayer(this.tileUrlValue, { attribution: this.attributionValue, maxZoom: 18 }).addTo(this.map);
 

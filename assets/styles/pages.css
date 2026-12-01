@@ -860,7 +860,7 @@
 
 /* US-29 : carte du trajet (Leaflet). La hauteur réduit sur mobile ; le texte de l'itinéraire reste à côté. */
 .trip-map {
-    margin: var(--space-4) 0 0;
+    margin: var(--space-4) 0;
 }
 
 .trip-map-canvas {
