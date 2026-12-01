@@ -24,3 +24,10 @@ framework:
 
             # Route your messages to the transports
             # 'App\Message\YourMessage': async
+
+when@test:
+    framework:
+        messenger:
+            transports:
+                # US-31 : en test, les emails restent dans la file en mémoire, rien n'est envoyé.
+                async: 'in-memory://'

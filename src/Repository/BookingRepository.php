@@ -57,14 +57,32 @@ class BookingRepository extends ServiceEntityRepository
      */
     public function findConfirmedForTrip(Trip $trip): array
     {
+        return $this->findForTripWithStatus($trip, BookingStatus::Confirmed);
+    }
+
+    /**
+     * US-31 : les réservations annulées par l'annulation du trajet, pour prévenir leurs passagers.
+     *
+     * @return list<Booking>
+     */
+    public function findCancelledByDriverForTrip(Trip $trip): array
+    {
+        return $this->findForTripWithStatus($trip, BookingStatus::CancelledByDriver);
+    }
+
+    /**
+     * @return list<Booking>
+     */
+    private function findForTripWithStatus(Trip $trip, BookingStatus $status): array
+    {
         /** @var list<Booking> $bookings */
         $bookings = $this->createQueryBuilder('b')
             ->addSelect('p')
             ->join('b.passenger', 'p')
             ->where('b.trip = :trip')
-            ->andWhere('b.status = :confirmed')
+            ->andWhere('b.status = :status')
             ->setParameter('trip', $trip)
-            ->setParameter('confirmed', BookingStatus::Confirmed)
+            ->setParameter('status', $status)
             ->orderBy('b.fromPosition', 'ASC')
             ->addOrderBy('b.id', 'ASC')
             ->getQuery()

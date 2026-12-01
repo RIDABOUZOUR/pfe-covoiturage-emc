@@ -10,6 +10,8 @@ parameters:
     # US-29 : fond de carte OpenStreetMap et mention obligatoire (https://www.openstreetmap.org/copyright).
     app.map_tile_url: 'https://tile.openstreetmap.org/{z}/{x}/{y}.png'
     app.map_attribution: '© <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors'
+    # US-31 : expéditeur des emails aux passagers, à remplacer par une vraie adresse en production (MAILER_FROM).
+    env(MAILER_FROM): 'Covoiturage régional <no-reply@covoiturage.test>'
 
 services:
     # default configuration for services in *this* file
