@@ -1,0 +1,16 @@
+framework:
+    http_client:
+        scoped_clients:
+            # US-27 : Nominatim (OpenStreetMap). L'application s'identifie, comme l'exigent ses conditions d'utilisation.
+            nominatim.client:
+                base_uri: '%env(NOMINATIM_URL)%'
+                headers:
+                    User-Agent: '%env(NOMINATIM_USER_AGENT)%'
+                    Accept: 'application/json'
+                timeout: 5
+
+when@test:
+    framework:
+        http_client:
+            # Aucun test n'appelle Internet : toute requête HTTP reçoit une réponse simulée.
+            mock_response_factory: App\Tests\Support\NoInternetResponseFactory

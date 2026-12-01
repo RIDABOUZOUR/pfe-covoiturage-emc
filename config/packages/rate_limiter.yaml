@@ -1,0 +1,7 @@
+# US-27 : conditions d'utilisation de Nominatim, au plus une demande par seconde pour toute l'application.
+framework:
+    rate_limiter:
+        nominatim:
+            policy: fixed_window
+            limit: 1
+            interval: '1 second'
