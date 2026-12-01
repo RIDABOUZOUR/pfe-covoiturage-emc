@@ -381,7 +381,7 @@ Les plus récentes en bas.
 ### Grille des prix partagée
 - **Décision** : la grille des prix par portion est un partiel, `trip/_price_grid.html.twig`, utilisé à la fois par la fiche conducteur et par le back-office.
 
-## US-11 : modifier un trajet après des réservations
+## 2026-12-01 : modifier un trajet après des réservations (US-11)
 
 ### « Réservé » en attendant US-15
 - **Hypothèse** : un trajet est réservé dès qu'un de ses tronçons a `seats_booked > 0` (`Trip::hasBookings()`).
