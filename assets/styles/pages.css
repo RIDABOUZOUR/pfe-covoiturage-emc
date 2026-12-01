@@ -633,3 +633,43 @@
     font-weight: 600;
     white-space: nowrap;
 }
+
+/* Annuler sa réservation (US-22). */
+.refund-amount {
+    display: grid;
+    gap: var(--space-1);
+    margin: var(--space-4) 0;
+    padding: var(--space-4);
+    border-radius: var(--radius-md);
+    background: var(--color-paper);
+}
+
+.refund-amount strong {
+    font-size: var(--text-2xl);
+    font-variant-numeric: tabular-nums;
+}
+
+.refund-amount small {
+    color: var(--color-muted);
+}
+
+.refund-tiers {
+    width: 100%;
+    margin-bottom: var(--space-5);
+}
+
+.refund-tiers caption {
+    margin-bottom: var(--space-2);
+    color: var(--color-muted);
+    font-size: var(--text-sm);
+    text-align: left;
+}
+
+.refund-tiers .is-current {
+    background: var(--color-success-tint);
+    font-weight: 700;
+}
+
+.cancel-booking-link {
+    margin-top: var(--space-4);
+}

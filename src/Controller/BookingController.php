@@ -5,10 +5,15 @@ namespace App\Controller;
 use App\Domain\Booking\BookingRefused;
 use App\Domain\Booking\BookingRequest;
 use App\Domain\Booking\BookTrip;
+use App\Domain\Booking\CancelBooking;
+use App\Domain\Booking\CancellationRefused;
 use App\Domain\Booking\CannotBookOwnTrip;
 use App\Domain\Booking\InvalidBookingRequest;
 use App\Domain\Booking\NotEnoughSeats;
+use App\Domain\Booking\RefundPolicy;
+use App\Domain\Booking\RefundQuote;
 use App\Domain\Booking\TripNotBookable;
+use App\Domain\Money\Dh;
 use App\Domain\Payment\CardDetails;
 use App\Domain\Payment\InvalidCard;
 use App\Domain\Payment\PaymentDeclined;
@@ -28,6 +33,7 @@ use Symfony\Component\Routing\Attribute\Route;
 use Symfony\Component\Security\Http\Attribute\CurrentUser;
 use Symfony\Component\Security\Http\Attribute\IsGranted;
 use Symfony\Component\Uid\Uuid;
+use Symfony\Component\Workflow\WorkflowInterface;
 
 /**
  * US-15 : réserver une portion de trajet. La fiche publique mène au récapitulatif, qui confirme en POST.
@@ -41,8 +47,12 @@ final class BookingController extends AbstractController
 {
     private const PER_PAGE = 10;
 
-    public function __construct(private readonly PortionQuoter $quoter, private readonly ClockInterface $clock)
-    {
+    public function __construct(
+        private readonly PortionQuoter $quoter,
+        private readonly ClockInterface $clock,
+        private readonly RefundPolicy $refundPolicy,
+        private readonly WorkflowInterface $bookingStateMachine,
+    ) {
     }
 
     /**
@@ -113,7 +123,66 @@ final class BookingController extends AbstractController
     #[IsGranted(BookingVoter::VIEW, 'booking')]
     public function show(#[MapEntity(mapping: ['reference' => 'reference'])] Booking $booking): Response
     {
-        return $this->render('booking/show.html.twig', ['booking' => $booking]);
+        return $this->render('booking/show.html.twig', ['booking' => $booking, 'cancel_quote' => $this->cancelQuote($booking)]);
+    }
+
+    /**
+     * US-22 : annuler sa réservation. La page montre le montant exact remboursé ; la confirmation l'envoie, et
+     * CancelBooking refuse s'il a changé entre-temps.
+     */
+    #[Route('/reservations/{reference}/annuler', name: 'app_booking_cancel', requirements: ['reference' => 'CV-[A-Z0-9]{8}'], methods: ['GET', 'POST'])]
+    #[IsGranted(BookingVoter::CANCEL, 'booking')]
+    public function cancel(#[MapEntity(mapping: ['reference' => 'reference'])] Booking $booking, Request $request, CancelBooking $cancelBooking, #[CurrentUser] User $user): Response
+    {
+        $error = null;
+        if ($request->isMethod('POST')) {
+            $input = $request->getPayload();
+            if (!$this->isCsrfTokenValid('cancel-booking-'.$booking->getId(), $input->getString('_token'))) {
+                $error = 'Le formulaire a expiré. Vérifiez le montant et confirmez à nouveau.';
+            } else {
+                try {
+                    $quote = $cancelBooking($user, $booking, $input->getInt('montant', -1));
+                    $card = $booking->getCharge()?->getCardLast4();
+                    $this->addFlash('success', match (true) {
+                        0 === $quote->amountCents => 'Réservation annulée. Aucun remboursement : votre montée était dans moins de 2 h.',
+                        null !== $card => \sprintf('Réservation annulée. %s vous seront remboursés sur la carte •••• %s.', Dh::format($quote->amountCents), $card),
+                        default => \sprintf('Réservation annulée. %s vous seront remboursés.', Dh::format($quote->amountCents)),
+                    });
+
+                    return $this->redirectToRoute('app_booking_show', ['reference' => $booking->getReference()]);
+                } catch (CancellationRefused $e) {
+                    $error = $e->getMessage();
+                }
+            }
+        }
+
+        $quote = $this->cancelQuote($booking);
+        if (null === $quote && null === $error) {
+            $error = $this->bookingStateMachine->can($booking, 'cancel_by_passenger')
+                ? CancellationRefused::boardingPassed()->getMessage()
+                : CancellationRefused::notCancellable()->getMessage();
+        }
+
+        return $this->render('booking/cancel.html.twig', [
+            'booking' => $booking,
+            'quote' => $quote,
+            'error' => $error,
+        ], new Response(status: null === $error ? Response::HTTP_OK : Response::HTTP_UNPROCESSABLE_ENTITY));
+    }
+
+    /**
+     * Le remboursement si le passager annulait maintenant, ou null si sa réservation ne s'annule plus.
+     */
+    private function cancelQuote(Booking $booking): ?RefundQuote
+    {
+        if (!$this->bookingStateMachine->can($booking, 'cancel_by_passenger')) {
+            return null;
+        }
+        try {
+            return $this->refundPolicy->quote($booking, $this->clock->now());
+        } catch (CancellationRefused) {
+            return null;
+        }
     }
 
     /**

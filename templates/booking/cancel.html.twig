@@ -1,0 +1,54 @@
+{% extends 'base.html.twig' %}
+
+{% block title %}Annuler la réservation {{ booking.reference }} · {{ parent() }}{% endblock %}
+
+{% block body %}
+    <a class="back-link" href="{{ path('app_booking_show', {reference: booking.reference}) }}"><twig:Icon name="arrow-left" size="16" />Retour à la réservation</a>
+
+    <div class="form-panel form-panel--danger booking-cancel">
+        <h1>Annuler la réservation {{ booking.reference }}</h1>
+        <p class="muted">
+            {{ booking.fromStop.city.name }} → {{ booking.toStop.city.name }}, {{ booking.seats }} {{ booking.seats > 1 ? 'places' : 'place' }},
+            montée le {{ booking.fromStop.departureAt|format_datetime(pattern: 'EEEE d MMMM yyyy à HH:mm', locale: 'fr') }}.
+        </p>
+
+        {% if error %}
+            <p class="notice notice-danger cancel-error" role="alert"><twig:Icon name="alert-triangle" />{{ error }}</p>
+        {% endif %}
+
+        {% if quote %}
+            <p class="refund-amount">
+                <span>Remboursé si vous annulez maintenant</span>
+                <strong>{{ quote.amountCents|dh }}</strong>
+                <small>{{ quote.rate }} % des {{ quote.paidCents|dh }} payés, votre montée est dans {{ quote.delayLabel }}</small>
+            </p>
+
+            <table class="refund-tiers">
+                <caption>Barème d'annulation, selon le délai avant votre montée</caption>
+                <thead>
+                    <tr><th scope="col">Délai avant la montée</th><th scope="col">Remboursement</th></tr>
+                </thead>
+                <tbody>
+                    {% for tier in [['24 h ou plus', 100], ['de 2 h à moins de 24 h', 50], ['moins de 2 h', 0]] %}
+                        <tr {% if tier[1] == quote.rate %}class="is-current" aria-current="true"{% endif %}>
+                            <th scope="row">{{ tier[0] }}</th>
+                            <td>{{ tier[1] > 0 ? tier[1] ~ ' %' : 'aucun' }}</td>
+                        </tr>
+                    {% endfor %}
+                    <tr><th scope="row">montée passée</th><td>annulation impossible</td></tr>
+                </tbody>
+            </table>
+
+            <form method="post" action="{{ path('app_booking_cancel', {reference: booking.reference}) }}" class="cancel-booking-form">
+                <input type="hidden" name="_token" value="{{ csrf_token('cancel-booking-' ~ booking.id) }}">
+                <input type="hidden" name="montant" value="{{ quote.amountCents }}">
+                <div class="form-actions">
+                    <button type="submit" class="btn-danger-solid">Annuler ma réservation</button>
+                    <a class="btn btn-ghost" href="{{ path('app_booking_show', {reference: booking.reference}) }}">Garder ma réservation</a>
+                </div>
+            </form>
+        {% else %}
+            <a class="btn btn-secondary" href="{{ path('app_booking_show', {reference: booking.reference}) }}">Retour à la réservation</a>
+        {% endif %}
+    </div>
+{% endblock %}

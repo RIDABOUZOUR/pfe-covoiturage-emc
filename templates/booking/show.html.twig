@@ -61,6 +61,10 @@
                 <strong>{{ booking.totalPriceCents|dh }}</strong>
             </p>
             <p class="help-text">Donnez la référence {{ booking.reference }} au conducteur si besoin.</p>
+            {% if cancel_quote %}
+                <a class="btn btn-danger btn-block cancel-booking-link" href="{{ path('app_booking_cancel', {reference: booking.reference}) }}"><twig:Icon name="ban" size="18" />Annuler ma réservation</a>
+                <p class="help-text cancel-booking-help">Remboursement si vous annulez aujourd'hui : {{ cancel_quote.rate }} %, soit {{ cancel_quote.amountCents|dh }}.</p>
+            {% endif %}
         </aside>
     </div>
 {% endblock %}

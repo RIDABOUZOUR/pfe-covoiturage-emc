@@ -34,6 +34,6 @@ final class RefundPolicy
         }
         $paid = $booking->getTotalPriceCents();
 
-        return new RefundQuote($rate, intdiv($paid * $rate, 100), $paid, $boardingAt);
+        return new RefundQuote($rate, intdiv($paid * $rate, 100), $paid, $boardingAt, $delay);
     }
 }
