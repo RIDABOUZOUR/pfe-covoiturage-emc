@@ -139,6 +139,17 @@ class User implements UserInterface, PasswordAuthenticatedUserInterface
         return $this->firstName.' '.$this->lastName;
     }
 
+    /**
+     * Nom affiché aux autres membres (US-14, US-26) : le prénom et l'initiale du nom, par exemple « Youssef A. ».
+     * L'email et le téléphone ne sont jamais publics.
+     */
+    public function getPublicName(): string
+    {
+        $initial = mb_strtoupper(mb_substr(trim($this->lastName), 0, 1));
+
+        return '' === $initial ? $this->firstName : \sprintf('%s %s.', $this->firstName, $initial);
+    }
+
     public function getPhone(): string
     {
         return $this->phone;

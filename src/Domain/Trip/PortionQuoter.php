@@ -3,6 +3,7 @@
 namespace App\Domain\Trip;
 
 use App\Entity\Trip;
+use App\Entity\TripStop;
 
 /**
  * Devis d'une portion de trajet : prix (SegmentPricer) et places restantes, min(capacity - seats_booked)
@@ -27,5 +28,23 @@ final readonly class PortionQuoter
         ));
 
         return new PortionQuote($stops[$from], $stops[$to], $price, $price * $seats, $seats, $freeSeats);
+    }
+
+    /**
+     * US-14 : positions où l'on peut encore monter. Toutes les étapes sauf la dernière, dont l'horaire
+     * n'est pas passé ; aucune si le trajet n'est pas publié.
+     *
+     * @return list<int>
+     */
+    public function boardingOptions(Trip $trip, \DateTimeImmutable $now): array
+    {
+        if (TripStatus::Published !== $trip->getStatus()) {
+            return [];
+        }
+
+        $stops = \array_slice($trip->getStops(), 0, -1);
+        $open = array_filter($stops, static fn (TripStop $stop): bool => $stop->getDepartureAt() > $now);
+
+        return array_values(array_map(static fn (TripStop $stop): int => $stop->getPosition(), $open));
     }
 }
