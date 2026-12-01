@@ -672,3 +672,21 @@ Les plus récentes en bas.
 
 ### Liens vers les profils
 - **Décision** : le nom du conducteur mène à son profil sur la recherche, la fiche d'un trajet, le récapitulatif, la page d'une réservation et « Mes réservations ». Le nom d'un passager mène au sien depuis la fiche conducteur. La pastille du menu, avec le prénom, mène à son propre profil public.
+
+## 2026-12-01 : localiser une ville automatiquement (US-27)
+
+### Déclenchement
+- **Décision** : un bouton « Localiser » sous le champ Nom du formulaire Ville du back-office. La demande part au clic seulement, jamais pendant la frappe : les conditions d'utilisation de Nominatim interdisent les suggestions à la frappe. Le bouton remplit latitude et longitude, que l'administrateur vérifie avant d'enregistrer.
+- **Saisie manuelle toujours possible** : latitude et longitude restent des champs modifiables. Si la ville est introuvable ou si le service ne répond pas, un message le dit et invite à saisir la position à la main. Les bornes du Maroc restent vérifiées à l'enregistrement (US-05).
+- **Sécurité** : la route `/admin/villes/localiser` est réservée aux administrateurs et demande un jeton CSRF en en-tête, pour qu'une page tierce ne puisse pas consommer le quota au nom d'un administrateur.
+
+### Respect des conditions de Nominatim
+- **Identification** : l'en-tête `User-Agent` vient de la variable `NOMINATIM_USER_AGENT`, par défaut « CovoiturageRegional/1.0 (projet PFE) ». Aucune adresse email ni donnée personnelle n'est dans le dépôt ; un déploiement réel y mettra son propre contact dans `.env.local`.
+- **Une demande par seconde** : limiteur `nominatim` (fenêtre fixe d'une seconde), dont l'état est dans le cache de l'application, donc partagé entre les processus PHP. Une demande en trop **attend** son tour plutôt que d'être refusée : l'attente dure une seconde au plus.
+- **Recherche limitée au Maroc** : `countrycodes=ma`, un seul résultat, en français. Un point hors des bornes de `City` est traité comme introuvable.
+
+### Cache
+- **Décision** : chaque réponse est conservée sans limite de durée dans la table `geocode_cache`, sous l'empreinte SHA-256 du nom normalisé (espaces, minuscules, « , maroc »). « Tiznit » et «  tiznit  » ne font donc qu'une demande.
+- **Introuvable conservé** : une ville introuvable est aussi conservée (latitude et longitude vides) et n'est pas redemandée.
+- **Pannes non conservées** : un délai dépassé, une erreur 5xx ou une réponse illisible ne sont pas conservés, pour qu'un nouveau clic réessaie.
+- **Hypothèse** : pas d'expiration. Les villes ne bougent pas ; un administrateur qui veut une autre position la saisit à la main.
