@@ -60,4 +60,19 @@ final class DemoTrips
             ],
         ];
     }
+
+    /**
+     * Réservations de démonstration (US-15). La clé d'idempotence est fixe : relancer la commande retrouve la
+     * réservation au lieu d'en créer une autre. « trip » est le rang du trajet du conducteur, par date de départ.
+     *
+     * @return list<array{passenger: string, driver: string, trip: int, from: string, to: string, seats: int, key: string}>
+     */
+    public static function bookings(): array
+    {
+        return [
+            ['passenger' => 'salma.bennani@example.test', 'driver' => 'youssef.alaoui@example.test', 'trip' => 0, 'from' => 'Agadir', 'to' => 'Essaouira', 'seats' => 1, 'key' => '6f0c1e52-6c1b-4c39-9a51-3c3f0f9b1a01'],
+            ['passenger' => 'karim.idrissi@example.test', 'driver' => 'youssef.alaoui@example.test', 'trip' => 0, 'from' => 'Safi', 'to' => 'Casablanca', 'seats' => 2, 'key' => '6f0c1e52-6c1b-4c39-9a51-3c3f0f9b1a02'],
+            ['passenger' => 'youssef.alaoui@example.test', 'driver' => 'salma.bennani@example.test', 'trip' => 0, 'from' => 'Marrakech', 'to' => 'Casablanca', 'seats' => 1, 'key' => '6f0c1e52-6c1b-4c39-9a51-3c3f0f9b1a03'],
+        ];
+    }
 }

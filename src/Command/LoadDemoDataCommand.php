@@ -19,12 +19,14 @@ final readonly class LoadDemoDataCommand
     {
         $cities = $this->loader->loadCities();
         $created = $this->loader->loadDriversAndTrips();
+        $bookings = $this->loader->loadBookings();
 
         $io->success(\sprintf(
-            'Données de démonstration chargées : %d ville(s), %d conducteur(s) et %d trajet(s) créé(s).',
+            'Données de démonstration chargées : %d ville(s), %d conducteur(s) et %d trajet(s) créé(s), %d réservation(s).',
             $cities,
             $created['drivers'],
             $created['trips'],
+            $bookings,
         ));
         $io->note(\sprintf('Comptes conducteurs : *@example.test, mot de passe « %s ».', DemoTrips::PASSWORD));
 

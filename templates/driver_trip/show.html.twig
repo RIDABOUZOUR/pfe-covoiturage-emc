@@ -77,7 +77,33 @@
             <twig:Icon name="user" />
             <h2 id="passengers">Passagers</h2>
         </div>
-        {# US-15 : nom, portion, nombre de places et téléphone de chaque passager. #}
-        <twig:EmptyState icon="users" title="Aucune réservation pour l'instant." class="passengers-empty" />
+        {% if bookings is empty %}
+            <twig:EmptyState icon="users" title="Aucune réservation pour l'instant." class="passengers-empty" />
+        {% else %}
+            <div class="table-scroll">
+                <table class="passengers">
+                    <thead>
+                        <tr>
+                            <th scope="col">Passager</th>
+                            <th scope="col">Portion</th>
+                            <th scope="col">Places</th>
+                            <th scope="col">Téléphone</th>
+                            <th scope="col">Référence</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for booking in bookings %}
+                            <tr data-booking="{{ booking.reference }}">
+                                <th scope="row" class="passenger-name">{{ booking.passenger.fullName }}</th>
+                                <td class="passenger-portion">{{ booking.portion }}</td>
+                                <td class="passenger-seats">{{ booking.seats }}</td>
+                                <td class="passenger-phone"><a href="tel:{{ booking.passenger.phone }}">{{ booking.passenger.phone }}</a></td>
+                                <td><span class="plate">{{ booking.reference }}</span></td>
+                            </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        {% endif %}
     </section>
 {% endblock %}

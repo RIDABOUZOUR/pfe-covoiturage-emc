@@ -1,0 +1,111 @@
+<?php
+
+namespace App\Controller;
+
+use App\Domain\Booking\BookingRefused;
+use App\Domain\Booking\BookingRequest;
+use App\Domain\Booking\BookTrip;
+use App\Domain\Booking\CannotBookOwnTrip;
+use App\Domain\Booking\InvalidBookingRequest;
+use App\Domain\Booking\NotEnoughSeats;
+use App\Domain\Booking\TripNotBookable;
+use App\Domain\Trip\PortionQuoter;
+use App\Domain\Trip\TripStatus;
+use App\Entity\Booking;
+use App\Entity\Trip;
+use App\Entity\User;
+use App\Security\Voter\BookingVoter;
+use Psr\Clock\ClockInterface;
+use Symfony\Bridge\Doctrine\Attribute\MapEntity;
+use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
+use Symfony\Component\HttpFoundation\Request;
+use Symfony\Component\HttpFoundation\Response;
+use Symfony\Component\Routing\Attribute\Route;
+use Symfony\Component\Security\Http\Attribute\CurrentUser;
+use Symfony\Component\Security\Http\Attribute\IsGranted;
+use Symfony\Component\Uid\Uuid;
+
+/**
+ * US-15 : réserver une portion de trajet. La fiche publique mène au récapitulatif, qui confirme en POST.
+ *
+ * Le récapitulatif porte une clé d'idempotence générée à l'affichage : renvoyer le même formulaire (double
+ * clic, retour arrière) ne crée pas de seconde réservation (US-19). Les règles sont dans BookTrip ; ce
+ * contrôleur ne fait qu'afficher leur résultat.
+ */
+#[IsGranted('IS_AUTHENTICATED')]
+final class BookingController extends AbstractController
+{
+    public function __construct(private readonly PortionQuoter $quoter, private readonly ClockInterface $clock)
+    {
+    }
+
+    #[Route('/trajets/{id}/reserver', name: 'app_booking_new', requirements: ['id' => '\d+'], methods: ['GET', 'POST'])]
+    public function new(Trip $trip, Request $request, BookTrip $bookTrip, #[CurrentUser] User $user): Response
+    {
+        $input = $request->isMethod('POST') ? $request->getPayload() : $request->query;
+        $from = $input->getInt('montee');
+        $to = $input->getInt('descente');
+        $seats = $input->getInt('places', 1);
+
+        if ($request->isMethod('GET')) {
+            return $this->recap($trip, $user, $from, $to, $seats, Uuid::v4()->toRfc4122());
+        }
+
+        $key = $input->getString('cle');
+        if (!$this->isCsrfTokenValid('book-trip-'.$trip->getId(), $input->getString('_token'))) {
+            return $this->recap($trip, $user, $from, $to, $seats, $key, 'Le formulaire a expiré. Vérifiez votre réservation et confirmez à nouveau.', Response::HTTP_UNPROCESSABLE_ENTITY);
+        }
+
+        try {
+            $booking = $bookTrip($user, new BookingRequest($trip, $from, $to, $seats, $key));
+        } catch (BookingRefused $e) {
+            return $this->recap($trip, $user, $from, $to, $seats, $key, $e->getMessage(), Response::HTTP_UNPROCESSABLE_ENTITY);
+        }
+
+        $this->addFlash('success', 'Réservation confirmée.');
+
+        return $this->redirectToRoute('app_booking_show', ['reference' => $booking->getReference()], Response::HTTP_SEE_OTHER);
+    }
+
+    #[Route('/reservations/{reference}', name: 'app_booking_show', requirements: ['reference' => 'CV-[A-Z0-9]{8}'], methods: ['GET'])]
+    #[IsGranted(BookingVoter::VIEW, 'booking')]
+    public function show(#[MapEntity(mapping: ['reference' => 'reference'])] Booking $booking): Response
+    {
+        return $this->render('booking/show.html.twig', ['booking' => $booking]);
+    }
+
+    /**
+     * Récapitulatif avant confirmation. Sans erreur à afficher, il annonce d'avance pourquoi la réservation serait
+     * refusée (trajet du passager, annulé, parti, plus assez de places) et ne propose alors pas de confirmer.
+     */
+    private function recap(Trip $trip, User $user, int $from, int $to, int $seats, string $key, ?string $error = null, int $status = Response::HTTP_OK): Response
+    {
+        $last = \count($trip->getStops()) - 1;
+        $validPortion = $from >= 0 && $to <= $last && $to > $from;
+        $validSeats = $seats >= 1 && $seats <= BookingRequest::MAX_SEATS;
+        $quote = $validPortion && $validSeats ? $this->quoter->quote($trip, $from, $to, $seats) : null;
+
+        // Mêmes messages que BookTrip, qui revérifiera tout à la confirmation.
+        $refusal = match (true) {
+            $trip->getDriver()->getId() === $user->getId() => new CannotBookOwnTrip(),
+            TripStatus::Cancelled === $trip->getStatus() => TripNotBookable::cancelled(),
+            TripStatus::Published !== $trip->getStatus() => TripNotBookable::departed(),
+            !$validSeats => InvalidBookingRequest::seats(),
+            !$validPortion => InvalidBookingRequest::portion(),
+            !\in_array($from, $this->quoter->boardingOptions($trip, $this->clock->now()), true) => TripNotBookable::boardingPassed(),
+            null !== $quote && !$quote->hasEnoughSeats() => new NotEnoughSeats($quote->freeSeats),
+            default => null,
+        };
+        $error ??= $refusal?->getMessage();
+
+        return $this->render('booking/new.html.twig', [
+            'trip' => $trip,
+            'quote' => $quote,
+            'from' => $from,
+            'to' => $to,
+            'seats' => $seats,
+            'idempotency_key' => $key,
+            'error' => $error,
+        ], new Response(status: $status));
+    }
+}

@@ -1,0 +1,54 @@
+{% extends 'base.html.twig' %}
+
+{% block title %}Réservation {{ booking.reference }} · {{ parent() }}{% endblock %}
+
+{% block body %}
+    {% set trip = booking.trip %}
+    <div class="page-header">
+        <div>
+            <h1>Réservation <span class="booking-reference">{{ booking.reference }}</span></h1>
+            <p><twig:Icon name="calendar" size="18" /> {{ trip.itinerary }}, le {{ trip.departureAt|format_datetime(pattern: 'EEEE d MMMM yyyy', locale: 'fr') }}</p>
+        </div>
+        <span class="booking-status" data-status="{{ booking.status.value }}">{{ booking.status.label }}</span>
+    </div>
+
+    <div class="two-columns booking-layout">
+        <section class="panel" aria-labelledby="booking-portion">
+            <h2 id="booking-portion" class="panel-title">Votre portion</h2>
+            {{ include('trip/_route_stops.html.twig', {from: booking.fromPosition, to: booking.toPosition}) }}
+        </section>
+
+        <aside class="panel booking-summary" aria-labelledby="booking-details">
+            <h2 id="booking-details" class="panel-title">Détails</h2>
+            <dl class="facts">
+                <div>
+                    <dt>Trajet</dt>
+                    <dd class="booking-portion">{{ booking.fromStop.city.name }} {{ booking.fromStop.departureAt|date('H:i') }} → {{ booking.toStop.city.name }} {{ booking.toStop.arrivalAt|date('H:i') }}</dd>
+                </div>
+                <div>
+                    <dt>Places</dt>
+                    <dd class="booking-seats">{{ booking.seats }}</dd>
+                </div>
+                <div>
+                    <dt>Conducteur</dt>
+                    <dd class="booking-driver">{{ trip.driver.publicName }}, <a href="tel:{{ trip.driver.phone }}">{{ trip.driver.phone }}</a></dd>
+                </div>
+                <div>
+                    <dt>Véhicule</dt>
+                    <dd class="booking-vehicle">{{ trip.vehicle.brand }} {{ trip.vehicle.model }}, {{ trip.vehicle.color|lower }}, <span class="plate">{{ trip.vehicle.plate }}</span></dd>
+                </div>
+                {% if booking.refundCents is not null %}
+                    <div>
+                        <dt>Remboursement</dt>
+                        <dd class="booking-refund">{{ booking.refundCents|dh }}</dd>
+                    </div>
+                {% endif %}
+            </dl>
+            <p class="booking-total">
+                <span>Prix payé</span>
+                <strong>{{ booking.totalPriceCents|dh }}</strong>
+            </p>
+            <p class="help-text">Donnez la référence {{ booking.reference }} au conducteur si besoin.</p>
+        </aside>
+    </div>
+{% endblock %}

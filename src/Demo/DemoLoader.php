@@ -4,6 +4,8 @@ namespace App\Demo;
 
 use App\Domain\Account\RegisterUser;
 use App\Domain\Account\RegistrationData;
+use App\Domain\Booking\BookingRequest;
+use App\Domain\Booking\BookTrip;
 use App\Domain\Fleet\RegisterVehicle;
 use App\Domain\Fleet\VehicleData;
 use App\Domain\Geography\CityName;
@@ -14,6 +16,7 @@ use App\Domain\Trip\TripData;
 use App\Entity\City;
 use App\Entity\User;
 use App\Entity\Vehicle;
+use App\Repository\BookingRepository;
 use App\Repository\CityRepository;
 use App\Repository\TripRepository;
 use App\Repository\UserRepository;
@@ -36,6 +39,8 @@ final readonly class DemoLoader
         private RegisterUser $registerUser,
         private RegisterVehicle $registerVehicle,
         private PublishTrip $publishTrip,
+        private BookTrip $bookTrip,
+        private BookingRepository $bookings,
         private ClockInterface $clock,
     ) {
     }
@@ -93,6 +98,38 @@ final readonly class DemoLoader
                 ($this->publishTrip)($driver, $this->tripData($vehicle, $trip, $today));
                 ++$created['trips'];
             }
+        }
+
+        return $created;
+    }
+
+    /**
+     * Réservations entre conducteurs de démo (DemoTrips::bookings), par le vrai service de réservation.
+     * Les conducteurs et leurs trajets doivent être chargés avant.
+     *
+     * @return int nombre de réservations créées
+     */
+    public function loadBookings(): int
+    {
+        $created = 0;
+
+        foreach (DemoTrips::bookings() as $data) {
+            if (null !== $this->bookings->findOneByIdempotencyKey($data['key'])) {
+                continue;
+            }
+            $passenger = $this->users->findOneByEmail($data['passenger']);
+            $driver = $this->users->findOneByEmail($data['driver']);
+            $trip = null === $driver ? null : ($this->trips->findBy(['driver' => $driver], ['departureAt' => 'ASC'])[$data['trip']] ?? null);
+            if (null === $passenger || null === $trip) {
+                continue;
+            }
+
+            $positions = [];
+            foreach ($trip->getStops() as $stop) {
+                $positions[$stop->getCity()->getName()] = $stop->getPosition();
+            }
+            ($this->bookTrip)($passenger, new BookingRequest($trip, $positions[$data['from']], $positions[$data['to']], $data['seats'], $data['key']));
+            ++$created;
         }
 
         return $created;

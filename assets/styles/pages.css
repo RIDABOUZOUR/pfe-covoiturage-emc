@@ -547,3 +547,59 @@
 .error-page p {
     margin: 0 0 var(--space-3);
 }
+
+/* Réservation : récapitulatif et confirmation (US-15). */
+.booking-layout {
+    align-items: start;
+}
+
+.booking-error {
+    margin-bottom: var(--space-5);
+}
+
+.booking-total {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    margin: var(--space-4) 0;
+    padding: var(--space-4);
+    border-radius: var(--radius-sm);
+    background: var(--color-route-tint);
+}
+
+.booking-total strong {
+    font-size: var(--text-xl);
+    font-variant-numeric: tabular-nums;
+}
+
+.booking-form {
+    margin-bottom: var(--space-3);
+}
+
+.booking-reference {
+    color: var(--color-route);
+    letter-spacing: 0.04em;
+}
+
+.booking-status {
+    align-self: center;
+    padding: var(--space-1) var(--space-3);
+    border-radius: 999px;
+    background: var(--color-success-tint);
+    color: var(--color-success);
+    font-weight: 700;
+}
+
+.booking-status:not([data-status='confirmed']) {
+    background: var(--color-paper);
+    color: var(--color-muted);
+}
+
+.book-link {
+    margin-top: var(--space-4);
+}
+
+.passenger-name {
+    font-weight: 600;
+    text-align: left;
+}

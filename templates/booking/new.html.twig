@@ -1,0 +1,65 @@
+{% extends 'base.html.twig' %}
+
+{% block title %}Réserver {{ trip.itinerary }} · {{ parent() }}{% endblock %}
+
+{% block body %}
+    <a class="back-link" href="{{ path('app_trip_show', {id: trip.id, montee: from, descente: to, places: seats}) }}"><twig:Icon name="arrow-left" size="16" />Retour au trajet</a>
+
+    <div class="page-header">
+        <div>
+            <h1>Votre réservation</h1>
+            <p><twig:Icon name="calendar" size="18" /> {{ trip.itinerary }}, le {{ trip.departureAt|format_datetime(pattern: 'EEEE d MMMM yyyy', locale: 'fr') }}</p>
+        </div>
+    </div>
+
+    {% if error %}
+        <p class="notice notice-danger booking-error" role="alert"><twig:Icon name="alert-triangle" />{{ error }}</p>
+    {% endif %}
+
+    <div class="two-columns booking-layout">
+        <section class="panel" aria-labelledby="booking-portion">
+            <h2 id="booking-portion" class="panel-title">Votre portion</h2>
+            {{ include('trip/_route_stops.html.twig', {from: quote ? from : null, to: quote ? to : null}) }}
+        </section>
+
+        <aside class="panel booking-summary" aria-labelledby="booking-summary">
+            <h2 id="booking-summary" class="panel-title">Récapitulatif</h2>
+            {% if quote %}
+                <dl class="facts">
+                    <div>
+                        <dt>Trajet</dt>
+                        <dd class="booking-portion">{{ quote.boarding.city.name }} {{ quote.boarding.departureAt|date('H:i') }} → {{ quote.alighting.city.name }} {{ quote.alighting.arrivalAt|date('H:i') }}</dd>
+                    </div>
+                    <div>
+                        <dt>Places</dt>
+                        <dd class="booking-seats">{{ quote.seats }} × {{ quote.priceCents|dh }}</dd>
+                    </div>
+                    <div>
+                        <dt>Conducteur</dt>
+                        <dd>{{ trip.driver.publicName }}, {{ trip.vehicle.brand }} {{ trip.vehicle.model }}</dd>
+                    </div>
+                </dl>
+                <p class="booking-total">
+                    <span>Total</span>
+                    <strong>{{ quote.totalCents|dh }}</strong>
+                </p>
+            {% endif %}
+
+            {% if quote and not error %}
+                <form method="post" action="{{ path('app_booking_new', {id: trip.id}) }}" class="booking-form">
+                    <input type="hidden" name="montee" value="{{ from }}">
+                    <input type="hidden" name="descente" value="{{ to }}">
+                    <input type="hidden" name="places" value="{{ seats }}">
+                    <input type="hidden" name="cle" value="{{ idempotency_key }}">
+                    <input type="hidden" name="_token" value="{{ csrf_token('book-trip-' ~ trip.id) }}">
+                    <button type="submit" class="btn-block" data-turbo-submits-with="Réservation en cours…">
+                        <twig:Icon name="check-circle" size="18" />Confirmer la réservation
+                    </button>
+                </form>
+                <p class="help-text">La réservation est confirmée immédiatement. Le prix est figé : il ne changera plus.</p>
+            {% else %}
+                <a class="btn btn-secondary btn-block" href="{{ path('app_trip_show', {id: trip.id}) }}">Choisir une autre portion</a>
+            {% endif %}
+        </aside>
+    </div>
+{% endblock %}

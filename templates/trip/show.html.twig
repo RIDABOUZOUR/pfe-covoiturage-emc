@@ -98,7 +98,9 @@
                         {% if not quote.hasEnoughSeats %}
                             <p class="notice notice-danger not-enough-seats" role="alert"><twig:Icon name="alert-triangle" />Plus assez de places sur cette portion.</p>
                         {% endif %}
-                        {# US-15 : bouton « Réserver ». #}
+                        {% if quote.hasEnoughSeats and not (app.user and app.user.id == trip.driver.id) %}
+                            <a class="btn btn-block book-link" href="{{ path('app_booking_new', {id: trip.id, montee: quote.boarding.position, descente: quote.alighting.position, places: quote.seats}) }}">Réserver</a>
+                        {% endif %}
                     {% endif %}
                 </section>
             {% endif %}
