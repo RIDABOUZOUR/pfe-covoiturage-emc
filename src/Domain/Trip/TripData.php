@@ -13,6 +13,8 @@ final class TripData
 {
     public const MIN_STOPS = 2;
     public const MAX_STOPS = 8;
+    /** 2 000 DH par place et par tronçon : au-delà, c'est presque sûrement une faute de frappe (US-09). */
+    public const MAX_SEGMENT_PRICE_CENTS = 200_000;
 
     #[Assert\NotNull(message: 'Choisissez le véhicule.')]
     public ?Vehicle $vehicle = null;

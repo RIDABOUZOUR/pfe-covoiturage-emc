@@ -17,6 +17,7 @@ final class ValidTripPlan extends Constraint
     public string $tooManySeats = 'Ce véhicule n\'offre que {{ seats }} places passagers.';
     public string $priceMissing = 'Indiquez le prix de ce tronçon.';
     public string $pricePositive = 'Le prix doit être supérieur à 0.';
+    public string $priceTooHigh = 'Un tronçon coûte au plus {{ max }} par place.';
 
     public function getTargets(): string
     {

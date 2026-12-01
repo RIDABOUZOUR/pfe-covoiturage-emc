@@ -2,6 +2,7 @@
 
 namespace App\Domain\Trip;
 
+use App\Domain\Money\Dh;
 use Psr\Clock\ClockInterface;
 use Symfony\Component\Validator\Constraint;
 use Symfony\Component\Validator\ConstraintValidator;
@@ -60,6 +61,11 @@ final class ValidTripPlanValidator extends ConstraintValidator
                     $this->violation($constraint->priceMissing, "stops[$i].priceCents");
                 } elseif ($stop->priceCents <= 0) {
                     $this->violation($constraint->pricePositive, "stops[$i].priceCents");
+                } elseif ($stop->priceCents > TripData::MAX_SEGMENT_PRICE_CENTS) {
+                    $this->context->buildViolation($constraint->priceTooHigh)
+                        ->setParameter('{{ max }}', Dh::format(TripData::MAX_SEGMENT_PRICE_CENTS))
+                        ->atPath("stops[$i].priceCents")
+                        ->addViolation();
                 }
             }
         }
