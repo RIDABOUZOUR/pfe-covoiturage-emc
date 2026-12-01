@@ -174,6 +174,16 @@ final class SupervisionAdminTest extends WebTestCase
         self::assertSelectorTextNotContains('table', '22222-B-2');
     }
 
+    public function testLeFiltreParProprietaireSAffiche(): void
+    {
+        UserFactory::createOne(['firstName' => 'Amina', 'lastName' => 'Benali', 'email' => 'amina@example.ma']);
+
+        $this->client->request('GET', '/admin/vehicle/render-filters');
+
+        self::assertResponseIsSuccessful();
+        self::assertSelectorTextContains('body', 'Amina Benali (amina@example.ma)');
+    }
+
     public function testLAdministrateurSupprimeUnVehicule(): void
     {
         $vehicle = VehicleFactory::createOne(['plate' => '67890-B-1']);

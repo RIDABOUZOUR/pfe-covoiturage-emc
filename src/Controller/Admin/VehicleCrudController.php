@@ -80,7 +80,10 @@ final class VehicleCrudController extends AbstractCrudController
     public function configureFilters(Filters $filters): Filters
     {
         return $filters
-            ->add(EntityFilter::new('owner', 'Propriétaire'))
+            ->add(EntityFilter::new('owner', 'Propriétaire')->setFormTypeOption(
+                'value_type_options.choice_label',
+                static fn (User $user): string => \sprintf('%s (%s)', $user->getFullName(), $user->getEmail()),
+            ))
             ->add(NumericFilter::new('seats', 'Places passagers'));
     }
 
