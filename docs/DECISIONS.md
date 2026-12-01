@@ -436,3 +436,34 @@ Les plus récentes en bas.
 - **Réservations** : US-15 et US-17 ajouteront à `CancelTrip`, **dans la même transaction**, l'annulation de chaque réservation (« annulée par le conducteur ») et son remboursement à 100 %. Un trajet ne peut donc pas être annulé sans ses réservations.
 - **Emails** : un abonné à `TripCancelled`, déclenché après l'enregistrement, les enverra.
 - **Places** : `seats_booked` reste tel quel sur un trajet annulé, puisque personne ne peut plus y réserver.
+
+## 2026-12-01 : rechercher un trajet (US-13)
+
+### Le jour exact de la montée, à l'heure de Casablanca
+- **Décision** : la date cherchée est celle de la montée du passager, et non celle du départ du trajet.
+  - Le jour va de minuit à minuit à Casablanca, converti en UTC pour la requête.
+  - En été (UTC+1), une montée à 23:30 heure locale compte donc bien pour ce jour-là. C'est testé.
+- **Sans résultat** : la page propose « Prochain trajet disponible : le … », avec un lien vers la même recherche à cette date, pour ne pas laisser le passager devant une page vide.
+
+### « Passé » mesuré à la montée
+- **Décision** : un trajet est exclu quand l'heure de la montée du passager est passée.
+- **Conséquence** : un trajet déjà parti d'Agadir reste trouvable depuis Safi tant qu'il n'y est pas arrivé.
+
+### Places comptées sur la portion
+- **Décision** : la recherche exige que chaque tronçon de la montée à la descente ait au moins le nombre de places demandé, c'est-à-dire min(capacity − seats_booked) ≥ places.
+- **Conséquence** : un tronçon complet hors de la portion n'exclut pas le trajet. Cette règle prépare US-20.
+- **Places restantes affichées** : ce même minimum.
+
+### Les trajets du conducteur connecté sont exclus
+- **Pourquoi** : on ne réserve pas son propre trajet (US-15). Ces résultats ne seraient que du bruit.
+
+### Limites de la recherche
+- **Places** : de 1 à 4, le maximum par réservation (US-16).
+- **Nombre de résultats** : au plus 50 par jour, sans pagination. Sur une seule liaison et un seul jour, c'est largement suffisant à l'échelle régionale.
+- **Index** : `trip_stop (city_id, departure_at)` sert la jointure sur la ville de montée.
+
+### Écrans
+- **Adresse** : `GET /recherche?depart=…&arrivee=…&date=AAAA-MM-JJ&places=…`, ouverte aux visiteurs, qu'on peut partager ou garder en favori.
+- **Formulaire** : il est en tête de l'accueil et sur la page de résultats. Le menu a un lien « Rechercher ».
+- **Note du conducteur** : « Pas encore d'avis » jusqu'aux avis (US-24), qui brancheront la vraie note.
+- **Fiche d'un trajet** : le lien depuis un résultat arrivera avec US-14.
