@@ -2,6 +2,7 @@
 
 namespace App\Repository;
 
+use App\Domain\Trip\SearchCriteria;
 use App\Domain\Trip\TripStatus;
 use App\Entity\Trip;
 use App\Entity\User;
@@ -43,6 +44,95 @@ class TripRepository extends ServiceEntityRepository
             ->setMaxResults($limit)
             ->getQuery()
             ->getResult();
+    }
+
+    /**
+     * US-13 : montées possibles pour une recherche, triées par heure de montée.
+     *
+     * La ville de départ et la ville d'arrivée peuvent être des étapes intermédiaires, dans cet ordre. La montée
+     * tombe dans le jour demandé et n'est pas passée ; chaque tronçon de la portion a assez de places libres.
+     *
+     * @return list<array{trip: Trip, from: int, to: int}> trajets avec leurs étapes complètes, et positions de montée et de descente
+     */
+    public function searchBoardings(SearchCriteria $criteria, \DateTimeImmutable $now, ?User $viewer, int $limit = 50): array
+    {
+        $qb = $this->boardingsQuery($criteria, $now, $viewer)
+            ->andWhere('f.departureAt >= :dayStart')
+            ->andWhere('f.departureAt < :dayEnd')
+            ->setParameter('dayStart', $criteria->dayStart())
+            ->setParameter('dayEnd', $criteria->dayEnd())
+            ->setMaxResults($limit);
+
+        /** @var list<array{tripId: int|string, fromPosition: int|string, toPosition: int|string}> $rows */
+        $rows = $qb->getQuery()->getArrayResult();
+        if ([] === $rows) {
+            return [];
+        }
+
+        // Les étapes et tronçons sont chargés à part : une jointure filtrée ne remplirait les collections qu'à moitié.
+        $trips = [];
+        foreach ($this->createQueryBuilder('t')
+            ->addSelect('st', 'sg', 'd', 'v')
+            ->join('t.stops', 'st')
+            ->join('t.segments', 'sg')
+            ->join('t.driver', 'd')
+            ->join('t.vehicle', 'v')
+            ->where('t.id IN (:ids)')
+            ->setParameter('ids', array_column($rows, 'tripId'))
+            ->getQuery()
+            ->getResult() as $trip) {
+            $trips[$trip->getId()] = $trip;
+        }
+
+        return array_map(static fn (array $row): array => [
+            'trip' => $trips[(int) $row['tripId']],
+            'from' => (int) $row['fromPosition'],
+            'to' => (int) $row['toPosition'],
+        ], $rows);
+    }
+
+    /**
+     * US-13 : heure de la première montée possible à partir de $after, pour suggérer un autre jour.
+     */
+    public function nextBoardingAfter(SearchCriteria $criteria, \DateTimeImmutable $after, \DateTimeImmutable $now, ?User $viewer): ?\DateTimeImmutable
+    {
+        $row = $this->boardingsQuery($criteria, $now, $viewer)
+            ->select('f.departureAt AS boardingAt')
+            ->andWhere('f.departureAt >= :after')
+            ->setParameter('after', $after->setTimezone(new \DateTimeZone('UTC')))
+            ->setMaxResults(1)
+            ->getQuery()
+            ->getOneOrNullResult();
+
+        if (!\is_array($row) || !$row['boardingAt'] instanceof \DateTimeImmutable) {
+            return null;
+        }
+
+        return $row['boardingAt'];
+    }
+
+    private function boardingsQuery(SearchCriteria $criteria, \DateTimeImmutable $now, ?User $viewer): QueryBuilder
+    {
+        $qb = $this->createQueryBuilder('t')
+            ->select('t.id AS tripId', 'f.position AS fromPosition', 'a.position AS toPosition')
+            ->join('t.stops', 'f', 'WITH', 'f.city = :from')
+            ->join('t.stops', 'a', 'WITH', 'a.city = :to AND a.position > f.position')
+            ->where('t.status = :published')
+            ->andWhere('f.departureAt > :now')
+            ->andWhere('NOT EXISTS (SELECT 1 FROM App\\Entity\\TripSegment sg WHERE sg.trip = t AND sg.position >= f.position AND sg.position < a.position AND sg.capacity - sg.seatsBooked < :seats)')
+            ->setParameter('from', $criteria->from)
+            ->setParameter('to', $criteria->to)
+            ->setParameter('published', TripStatus::Published)
+            ->setParameter('now', $now->setTimezone(new \DateTimeZone('UTC')))
+            ->setParameter('seats', $criteria->seats)
+            ->orderBy('f.departureAt', 'ASC')
+            ->addOrderBy('t.id', 'ASC');
+
+        if (null !== $viewer) {
+            $qb->andWhere('t.driver <> :viewer')->setParameter('viewer', $viewer);
+        }
+
+        return $qb;
     }
 
     /**
