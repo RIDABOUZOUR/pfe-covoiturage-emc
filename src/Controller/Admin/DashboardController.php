@@ -37,6 +37,7 @@ final class DashboardController extends AbstractDashboardController
         yield MenuItem::linkTo(CityCrudController::class, 'Villes', 'fa fa-city');
         yield MenuItem::section('Supervision');
         yield MenuItem::linkTo(UserCrudController::class, 'Utilisateurs', 'fa fa-users');
+        yield MenuItem::linkTo(VehicleCrudController::class, 'Véhicules', 'fa fa-car');
         yield MenuItem::linkToRoute('Retour au site', 'fa fa-arrow-left', 'app_home');
     }
 }
