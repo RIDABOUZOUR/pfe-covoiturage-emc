@@ -28,3 +28,7 @@
 # Variables d'environnement locales : copier .env.example en .env (jamais commité).
 /.env
 ###< configuration locale ###
+
+###> éditeur ###
+/.vscode/
+###< éditeur ###
