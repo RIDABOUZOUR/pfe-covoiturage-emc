@@ -1,0 +1,35 @@
+{#
+    Une ligne de trajet dans une liste (accueil, espace conducteur) : l'heure, le tracé, les infos, le prix.
+    L'heure est précédée de la date en toutes lettres, pour que la ligne se lise d'un trait :
+    « mercredi 2 décembre à 08:00 ».
+    Props : trip, href (lien de la ligne), withYear (affiche l'année), showDriver, showState.
+#}
+{% props trip, href, withYear = false, showDriver = false, showState = false %}
+<li{{ attributes.defaults({class: 'trip trip-row', 'data-trip': trip.id}) }}>
+    <p class="trip-row-time">
+        <span class="trip-row-day">{{ trip.departureAt|format_datetime(pattern: withYear ? 'EEEE d MMMM yyyy' : 'EEEE d MMMM', locale: 'fr') }}</span>
+        <span class="visually-hidden"> à </span>
+        <span class="trip-row-hour">{{ trip.departureAt|format_datetime(pattern: 'HH:mm', locale: 'fr') }}</span>
+    </p>
+    <div class="trip-row-main">
+        <a class="trip-row-link" href="{{ href }}">
+            <twig:Itinerary tag="strong" :stops="[trip.origin.city.name, trip.destination.city.name]" />
+        </a>
+        <div class="trip-row-meta">
+            {% if trip.stops|length > 2 %}
+                <span><twig:Icon name="map-pin" size="16" />via {{ trip.stops|slice(1, trip.stops|length - 2)|map(s => s.city.name)|join(', ') }}</span>
+            {% endif %}
+            <span><twig:Icon name="users" size="16" />{{ trip.totalSeats }} {{ trip.totalSeats > 1 ? 'places' : 'place' }}</span>
+            {% if showDriver %}
+                <span><twig:Icon name="user" size="16" />avec {{ trip.driver.publicName }}</span>
+            {% endif %}
+        </div>
+    </div>
+    <div class="trip-row-side">
+        <span class="price-tag">{{ trip_price(trip)|dh }} <small>le trajet complet</small></span>
+        {% if showState %}
+            {% set state = trip_state(trip) %}
+            <span class="trip-state" data-state="{{ state }}">{{ state }}</span>
+        {% endif %}
+    </div>
+</li>

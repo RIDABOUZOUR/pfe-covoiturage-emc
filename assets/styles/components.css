@@ -1,0 +1,529 @@
+/* Composants partagés par plusieurs pages. */
+
+.icon {
+    flex: none;
+    vertical-align: -0.2em;
+}
+
+/* Alertes (messages flash et bandeaux). */
+.flashes {
+    display: grid;
+    gap: var(--space-2);
+    margin-bottom: var(--space-5);
+}
+
+.flash,
+.notice {
+    display: flex;
+    align-items: flex-start;
+    gap: var(--space-3);
+    max-width: none;
+    margin: 0;
+    padding: var(--space-3) var(--space-4);
+    border: 1px solid var(--color-line);
+    border-left-width: 4px;
+    border-radius: var(--radius-sm);
+    background: var(--color-surface);
+}
+
+.flash > .icon,
+.notice > .icon {
+    margin-top: 0.15em;
+}
+
+.flash-message {
+    flex: 1;
+}
+
+.flash-success {
+    border-color: var(--color-success);
+    background: var(--color-success-tint);
+}
+
+.flash-success > .icon {
+    color: var(--color-success);
+}
+
+.flash-info,
+.notice-info {
+    border-color: var(--color-route);
+    background: var(--color-route-tint);
+}
+
+.flash-info > .icon,
+.notice-info > .icon {
+    color: var(--color-route);
+}
+
+.flash-error,
+.flash-danger,
+.notice-danger {
+    border-color: var(--color-danger);
+    background: var(--color-danger-tint);
+}
+
+.flash-error > .icon,
+.flash-danger > .icon,
+.notice-danger > .icon {
+    color: var(--color-danger);
+}
+
+.notice-warning {
+    border-color: var(--color-saffron);
+    background: var(--color-saffron-tint);
+}
+
+.notice-warning > .icon {
+    color: var(--color-warning-ink);
+}
+
+.notice p {
+    margin: 0;
+}
+
+.flash-close {
+    display: grid;
+    place-items: center;
+    width: 1.75rem;
+    height: 1.75rem;
+    margin: -0.125rem -0.25rem 0 0;
+    padding: 0;
+    border: 0;
+    border-radius: var(--radius-sm);
+    background: transparent;
+    color: var(--color-muted);
+    cursor: pointer;
+}
+
+.flash-close:hover {
+    background: rgb(30 42 50 / 8%);
+    color: var(--color-ink);
+}
+
+.flash.is-leaving {
+    opacity: 0;
+    transform: translateY(-4px);
+    transition: opacity 160ms ease-in, transform 160ms ease-in;
+}
+
+/* Statut d'un trajet. */
+.trip-state {
+    display: inline-flex;
+    align-items: center;
+    gap: var(--space-1);
+    padding: 0.125rem var(--space-2);
+    border-radius: var(--radius-pill);
+    background: var(--color-route-tint);
+    color: var(--color-route);
+    font-size: var(--text-xs);
+    font-weight: 700;
+    white-space: nowrap;
+}
+
+.trip-state::before {
+    content: '';
+    width: 0.4rem;
+    height: 0.4rem;
+    border-radius: 50%;
+    background: currentColor;
+}
+
+.trip-state[data-state='Annulé'] {
+    background: var(--color-danger-tint);
+    color: var(--color-danger);
+}
+
+.trip-state[data-state='Effectué'] {
+    background: var(--color-paper);
+    color: var(--color-muted);
+}
+
+.trip-state[data-state='En cours'] {
+    background: var(--color-saffron-tint);
+    color: var(--color-warning-ink);
+}
+
+/* Le tracé : des villes reliées par une ligne, la flèche dessinée en CSS. */
+.itinerary-line {
+    display: inline-flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--space-1) 0;
+    font-weight: 700;
+}
+
+.itinerary-stop {
+    position: relative;
+    padding-left: 0.85rem;
+}
+
+.itinerary-stop::before {
+    content: '';
+    position: absolute;
+    left: 0;
+    top: 50%;
+    width: 0.5rem;
+    height: 0.5rem;
+    margin-top: -0.25rem;
+    border: 2px solid var(--color-route);
+    border-radius: 50%;
+    background: var(--color-surface);
+}
+
+.itinerary-stop:last-child::before {
+    background: var(--color-route);
+}
+
+.itinerary-arrow {
+    display: inline-block;
+    width: 1.75rem;
+    height: 2px;
+    margin-inline: var(--space-2);
+    overflow: hidden;
+    background: var(--color-line-strong);
+    color: transparent;
+    font-size: 0;
+}
+
+/* Liste de trajets (accueil, espace conducteur). */
+.trip-list {
+    margin: 0;
+    padding: 0;
+    list-style: none;
+    border: 1px solid var(--color-line);
+    border-radius: var(--radius-md);
+    background: var(--color-surface);
+}
+
+.trip-row {
+    display: grid;
+    grid-template-columns: 7rem minmax(0, 1fr) auto;
+    gap: var(--space-2) var(--space-5);
+    align-items: center;
+    padding: var(--space-4) var(--space-5);
+    border-bottom: 1px solid var(--color-line);
+    transition: background-color var(--transition-fast);
+}
+
+.trip-row:last-child {
+    border-bottom: 0;
+}
+
+.trip-row:has(a.trip-row-link:hover) {
+    background: var(--color-paper);
+}
+
+/* L'heure en grand, la date au-dessus (column-reverse : la date reste lue avant l'heure). */
+.trip-row-time {
+    display: flex;
+    flex-direction: column-reverse;
+    margin: 0;
+    line-height: 1.2;
+}
+
+.trip-row-hour {
+    font-size: var(--text-lg);
+    font-weight: 700;
+    font-variant-numeric: tabular-nums;
+}
+
+.trip-row-day {
+    color: var(--color-muted);
+    font-size: var(--text-xs);
+    text-transform: lowercase;
+}
+
+.trip-row-main {
+    display: grid;
+    gap: var(--space-1);
+    min-width: 0;
+}
+
+.trip-row-link {
+    color: var(--color-ink);
+    text-decoration: none;
+}
+
+.trip-row-link:hover {
+    color: var(--color-route);
+}
+
+.trip-row-meta {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--space-1) var(--space-4);
+    color: var(--color-muted);
+    font-size: var(--text-sm);
+}
+
+.trip-row-meta span {
+    display: inline-flex;
+    align-items: center;
+    gap: var(--space-1);
+}
+
+.trip-row-side {
+    display: grid;
+    justify-items: end;
+    gap: var(--space-1);
+    text-align: right;
+}
+
+.price-tag {
+    font-size: var(--text-lg);
+    font-weight: 700;
+    font-variant-numeric: tabular-nums;
+    white-space: nowrap;
+}
+
+.price-tag small {
+    display: block;
+    color: var(--color-muted);
+    font-size: var(--text-xs);
+    font-weight: 400;
+}
+
+@media (max-width: 40rem) {
+    .trip-row {
+        grid-template-columns: minmax(0, 1fr) auto;
+        padding: var(--space-4);
+    }
+
+    .trip-row-time {
+        grid-column: 1 / -1;
+        flex-direction: row-reverse;
+        justify-content: flex-end;
+        align-items: baseline;
+        gap: var(--space-2);
+    }
+}
+
+/* État vide. */
+.empty-state {
+    display: grid;
+    justify-items: center;
+    gap: var(--space-2);
+    padding: var(--space-7) var(--space-5);
+    border: 1px dashed var(--color-line-strong);
+    border-radius: var(--radius-md);
+    background: var(--color-surface);
+    text-align: center;
+}
+
+.empty-state p {
+    margin: 0;
+}
+
+.empty-state-icon {
+    display: grid;
+    place-items: center;
+    width: 3.5rem;
+    height: 3.5rem;
+    border-radius: 50%;
+    background: var(--color-route-tint);
+    color: var(--color-route);
+}
+
+.empty-state-title {
+    font-weight: 700;
+    font-size: var(--text-lg);
+}
+
+.empty-state .btn {
+    margin-top: var(--space-3);
+}
+
+/* Onglets (liens). */
+.tabs {
+    display: flex;
+    gap: var(--space-1);
+    margin-bottom: var(--space-5);
+    border-bottom: 1px solid var(--color-line);
+}
+
+.tabs a {
+    display: inline-flex;
+    align-items: center;
+    gap: var(--space-2);
+    padding: var(--space-2) var(--space-4);
+    margin-bottom: -1px;
+    border-bottom: 2px solid transparent;
+    color: var(--color-muted);
+    font-weight: 600;
+    text-decoration: none;
+}
+
+.tabs a:hover {
+    color: var(--color-ink);
+}
+
+.tabs a[aria-current='page'] {
+    border-bottom-color: var(--color-route);
+    color: var(--color-route);
+}
+
+/* Pagination. */
+.pagination {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: center;
+    gap: var(--space-3);
+    margin-top: var(--space-5);
+    color: var(--color-muted);
+    font-size: var(--text-sm);
+}
+
+/* Liste de faits (clé, valeur). */
+.facts {
+    display: grid;
+    gap: var(--space-3);
+    margin: 0;
+}
+
+.facts div {
+    display: grid;
+    gap: 0.125rem;
+}
+
+.facts dt {
+    color: var(--color-muted);
+    font-size: var(--text-sm);
+}
+
+.facts dd {
+    margin: 0;
+    font-weight: 600;
+}
+
+/* Panneau latéral. */
+.panel {
+    padding: var(--space-5);
+    border: 1px solid var(--color-line);
+    border-radius: var(--radius-md);
+    background: var(--color-surface);
+}
+
+.panel > :last-child {
+    margin-bottom: 0;
+}
+
+.panel-title {
+    font-size: var(--text-base);
+    margin-bottom: var(--space-4);
+}
+
+/* Étapes d'un trajet, verticalement : la ligne relie les points. */
+.route-stops {
+    margin: 0;
+    padding: 0;
+    list-style: none;
+}
+
+.route-stop {
+    position: relative;
+    display: grid;
+    grid-template-columns: 3.5rem 1.25rem minmax(0, 1fr);
+    gap: var(--space-3);
+    padding-bottom: var(--space-5);
+}
+
+.route-stop:last-child {
+    padding-bottom: 0;
+}
+
+.route-stop time {
+    font-weight: 700;
+    text-align: right;
+}
+
+.route-stop-dot {
+    position: relative;
+    display: flex;
+    justify-content: center;
+}
+
+.route-stop-dot::before {
+    content: '';
+    position: relative;
+    z-index: 1;
+    width: 0.875rem;
+    height: 0.875rem;
+    margin-top: 0.3rem;
+    border: 3px solid var(--color-route);
+    border-radius: 50%;
+    background: var(--color-surface);
+}
+
+.route-stop:first-child .route-stop-dot::before,
+.route-stop:last-child .route-stop-dot::before {
+    background: var(--color-route);
+}
+
+.route-stop:not(:last-child) .route-stop-dot::after {
+    content: '';
+    position: absolute;
+    top: 0.9rem;
+    bottom: calc(-1 * var(--space-5) - 0.3rem);
+    width: 3px;
+    background: var(--color-route);
+}
+
+.route-stop.is-portion .route-stop-dot::before {
+    border-color: var(--color-saffron);
+    background: var(--color-saffron);
+}
+
+.route-stop-city {
+    font-weight: 600;
+}
+
+.route-stop-note {
+    display: block;
+    color: var(--color-muted);
+    font-size: var(--text-sm);
+}
+
+/* Dialogue de confirmation (remplace window.confirm pour data-turbo-confirm). */
+.confirm-dialog {
+    width: min(28rem, calc(100vw - 2rem));
+    padding: var(--space-5);
+    border: 0;
+    border-radius: var(--radius-md);
+    box-shadow: var(--shadow-overlay);
+    color: var(--color-ink);
+}
+
+.confirm-dialog::backdrop {
+    background: rgb(30 42 50 / 45%);
+}
+
+.confirm-dialog[open] {
+    animation: dialog-in 160ms ease-out;
+}
+
+.confirm-dialog p {
+    margin: 0 0 var(--space-5);
+    font-size: var(--text-lg);
+    font-weight: 600;
+}
+
+.confirm-dialog form {
+    display: flex;
+    justify-content: flex-end;
+    gap: var(--space-2);
+    margin: 0;
+}
+
+@keyframes dialog-in {
+    from {
+        opacity: 0;
+        transform: translateY(8px) scale(0.98);
+    }
+}
+
+/* Barre de progression de Turbo Drive. */
+.turbo-progress-bar {
+    height: 3px;
+    background: var(--color-saffron);
+}

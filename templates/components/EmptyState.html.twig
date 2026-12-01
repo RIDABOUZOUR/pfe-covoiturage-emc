@@ -1,0 +1,10 @@
+{#
+    État vide : une icône, une phrase qui dit quoi faire, et une action facultative dans le bloc par défaut.
+    <twig:EmptyState icon="route" title="Aucun trajet à venir.">texte facultatif</twig:EmptyState>
+#}
+{% props icon = 'info', title %}
+<div{{ attributes.defaults({class: 'empty-state'}) }}>
+    <span class="empty-state-icon"><twig:Icon name="{{ icon }}" size="28" /></span>
+    <p class="empty-state-title">{{ title }}</p>
+    {% block content %}{% endblock %}
+</div>

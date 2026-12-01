@@ -1,0 +1,13 @@
+{#
+    Le tracé d'un trajet, élément signature de l'interface : des villes reliées par une ligne.
+    Le texte reste lisible tel quel (« Agadir → Essaouira → Casablanca ») : la flèche est dessinée en CSS
+    mais demeure dans le contenu, pour les lecteurs d'écran, la copie et les tests.
+    <twig:Itinerary :stops="['Agadir', 'Casablanca']" />
+#}
+{% props stops = [], tag = 'span' %}
+<{{ tag }}{{ attributes.defaults({class: 'itinerary-line'}) }}>
+    {%- for stop in stops -%}
+        {%- if not loop.first %} <span class="itinerary-arrow">→</span> {% endif -%}
+        <span class="itinerary-stop">{{ stop }}</span>
+    {%- endfor -%}
+</{{ tag }}>
