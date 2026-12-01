@@ -1,7 +1,8 @@
 FROM php:8.5-fpm-alpine
 
 # Bibliothèques d'exécution conservées ; en-têtes et outils de compilation supprimés après la build.
-RUN apk add --no-cache icu-libs libzip \
+# icu-data-full : sans lui, ICU sur Alpine ne connaît que l'anglais (dates « Wednesday » au lieu de « mercredi »).
+RUN apk add --no-cache icu-libs icu-data-full libzip \
  && apk add --no-cache --virtual .build-deps $PHPIZE_DEPS icu-dev libzip-dev \
  && docker-php-ext-install -j"$(nproc)" pdo_mysql intl zip pcntl \
  && apk del .build-deps
