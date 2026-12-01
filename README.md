@@ -23,8 +23,9 @@ Un conducteur publie un trajet avec des étapes, par exemple Agadir → Essaouir
 | Annulation par le passager : barème selon le délai avant la montée, places rendues, remboursement | US-22 |
 | Clôture automatique des trajets terminés et de leurs réservations (Scheduler, toutes les 5 minutes) | US-23 |
 | Avis : le passager note le conducteur, le conducteur note ses passagers (14 jours), note moyenne affichée | US-24, US-25 |
+| Profil public : notes conducteur et passager, trajets effectués et annulés, avis reçus | US-26 |
 
-Pas encore faits : le profil public (US-26), la carte et la distance (US-27 et suivantes) et les emails aux passagers.
+Pas encore faits : la carte et la distance (US-27 et suivantes) et les emails aux passagers.
 
 ## Stack
 

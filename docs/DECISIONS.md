@@ -654,3 +654,21 @@ Les plus récentes en bas.
 
 ### Passagers d'un trajet clos (correction)
 - **Bug corrigé** : depuis la clôture d'US-23, la section Passagers de la fiche conducteur ne montrait que les réservations confirmées, si bien que les passagers d'un trajet clos disparaissaient. Elle liste maintenant les réservations confirmées et effectuées (`findPassengersForTrip`). L'annulation du trajet garde `findConfirmedForTrip`.
+
+## 2026-12-01 : consulter un profil (US-26)
+
+### Adresse et données exposées
+- **Décision** : le profil est à `/membres/{id}`, ouvert aux visiteurs. Les identifiants se suivent, donc on peut parcourir les profils, mais un profil n'expose que des données publiques : le nom public (prénom et initiale), le mois d'inscription, le badge « Conducteur », les notes, les nombres de trajets et les avis reçus.
+- **Jamais exposés** : l'email, le téléphone et le nom de famille complet, y compris pour soi-même ou pour un administrateur. La page reçoit un objet de lecture `PublicProfile` qui ne contient pas l'entité User. Un test vérifie que ni l'email, ni le téléphone, ni le nom de famille n'apparaissent dans la page.
+
+### Chiffres affichés
+- **Notes** : calculées séparément comme conducteur (avis passager → conducteur) et comme passager (avis conducteur → passager). Seuls les avis reçus comptent, pas ceux laissés.
+- **Trajets effectués** : deux chiffres, comme conducteur et comme passager, avec la même définition qu'« Effectué(e) » à l'affichage. Cela comprend les trajets clos par US-23, ou publiés dont l'arrivée est passée. Comme passager, chaque réservation effectuée compte pour un trajet. Les réservations et les trajets annulés ne comptent pas.
+- **Trajets annulés** : seulement ceux annulés en tant que conducteur (US-12), comme le dit la story. Les annulations du passager (US-22) n'y figurent pas.
+- **Badge « Conducteur »** : le membre a un véhicule actif, ou a déjà conduit ou annulé un trajet.
+
+### Avis reçus
+- **Décision** : du plus récent au plus ancien, 10 par page. Chaque avis montre les étoiles, le commentaire, l'auteur (son nom public, avec un lien vers son profil), le rôle du membre noté, la portion et la date.
+
+### Liens vers les profils
+- **Décision** : le nom du conducteur mène à son profil sur la recherche, la fiche d'un trajet, le récapitulatif, la page d'une réservation et « Mes réservations ». Le nom d'un passager mène au sien depuis la fiche conducteur. La pastille du menu, avec le prénom, mène à son propre profil public.
