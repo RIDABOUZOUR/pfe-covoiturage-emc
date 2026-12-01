@@ -16,7 +16,6 @@ use EasyCorp\Bundle\EasyAdminBundle\Field\CollectionField;
 use EasyCorp\Bundle\EasyAdminBundle\Field\DateTimeField;
 use EasyCorp\Bundle\EasyAdminBundle\Field\IdField;
 use EasyCorp\Bundle\EasyAdminBundle\Field\IntegerField;
-use EasyCorp\Bundle\EasyAdminBundle\Field\MoneyField;
 use EasyCorp\Bundle\EasyAdminBundle\Field\TextField;
 use EasyCorp\Bundle\EasyAdminBundle\Filter\ChoiceFilter;
 use EasyCorp\Bundle\EasyAdminBundle\Filter\DateTimeFilter;
@@ -67,10 +66,6 @@ final class TripCrudController extends AbstractCrudController
             ->formatValue(static fn ($value, Trip $trip): string => \sprintf('%s (%s)', $trip->getDriver()->getFullName(), $trip->getDriver()->getEmail()));
         yield AssociationField::new('vehicle', 'Véhicule')->hideOnIndex();
         yield IntegerField::new('totalSeats', 'Places proposées');
-        yield MoneyField::new('fullPriceCents', 'Prix du trajet complet')
-            ->setCurrency('MAD')
-            ->setStoredAsCents()
-            ->setSortable(false);
         yield ChoiceField::new('status', 'Statut');
         yield CollectionField::new('segments', 'Tronçons')
             ->onlyOnDetail()

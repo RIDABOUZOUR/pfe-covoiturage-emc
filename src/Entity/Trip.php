@@ -202,12 +202,6 @@ class Trip
         return implode(' → ', array_map(static fn (TripStop $stop): string => $stop->getCity()->getName(), $this->getStops()));
     }
 
-    /** Prix par place du trajet complet : somme des tronçons. */
-    public function getFullPriceCents(): int
-    {
-        return array_sum(array_map(static fn (TripSegment $segment): int => $segment->getPriceCents(), $this->getSegments()));
-    }
-
     public function __toString(): string
     {
         return \sprintf('%s → %s, %s', $this->getOrigin()->getCity()->getName(), $this->getDestination()->getCity()->getName(), $this->departureAt->format('d/m/Y H:i'));

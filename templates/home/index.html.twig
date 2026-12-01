@@ -24,7 +24,7 @@
                         {% endif %}
                         <span>le {{ trip.departureAt|format_datetime(pattern: 'EEEE d MMMM à HH:mm', locale: 'fr') }}</span>
                         <span>{{ trip.totalSeats }} {{ trip.totalSeats > 1 ? 'places' : 'place' }}</span>
-                        <span>{{ (trip.fullPriceCents / 100)|format_currency('MAD', locale: 'fr_MA') }} le trajet complet</span>
+                        <span>{{ trip_price(trip)|dh }} le trajet complet</span>
                         <span>avec {{ trip.driver.firstName }}</span>
                     </li>
                 {% endfor %}

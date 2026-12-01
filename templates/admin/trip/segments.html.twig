@@ -15,7 +15,7 @@
             <tr>
                 <td>{{ segment.fromStop.city.name }} → {{ segment.toStop.city.name }}</td>
                 <td>{{ segment.fromStop.departureAt|date('H:i') }} → {{ segment.toStop.arrivalAt|date('H:i') }}</td>
-                <td>{{ (segment.priceCents / 100)|format_currency('MAD', locale: 'fr_MA') }}</td>
+                <td>{{ segment.priceCents|dh }}</td>
                 <td>{{ segment.capacity }}</td>
                 <td>{{ segment.seatsBooked }}</td>
                 <td>{{ segment.freeSeats }}</td>
