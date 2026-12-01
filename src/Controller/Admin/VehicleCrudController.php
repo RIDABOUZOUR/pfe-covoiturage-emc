@@ -4,6 +4,7 @@ namespace App\Controller\Admin;
 
 use App\Domain\Fleet\CorrectVehicle;
 use App\Domain\Fleet\PlateAlreadyRegistered;
+use App\Entity\User;
 use App\Entity\Vehicle;
 use Doctrine\ORM\EntityManagerInterface;
 use EasyCorp\Bundle\EasyAdminBundle\Config\Action;
@@ -59,6 +60,7 @@ final class VehicleCrudController extends AbstractCrudController
         yield IdField::new('id')->hideOnForm();
         yield AssociationField::new('owner', 'Propriétaire')
             ->setFormTypeOption('disabled', true)
+            ->setFormTypeOption('choice_label', static fn (User $user): string => \sprintf('%s (%s)', $user->getFullName(), $user->getEmail()))
             ->formatValue(static fn ($value, Vehicle $vehicle): string => \sprintf('%s (%s)', $vehicle->getOwner()->getFullName(), $vehicle->getOwner()->getEmail()));
         yield TextField::new('brand', 'Marque');
         yield TextField::new('model', 'Modèle');
