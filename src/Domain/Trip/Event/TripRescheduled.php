@@ -7,7 +7,7 @@ use App\Entity\Trip;
 /**
  * US-11 : les horaires d'un trajet réservé ont été décalés. Déclenché après l'enregistrement.
  *
- * US-15 y abonnera l'envoi d'un email à chaque passager concerné.
+ * US-31 : PassengerEmailListener prévient par email chaque passager dont la portion a bougé.
  */
 final readonly class TripRescheduled
 {

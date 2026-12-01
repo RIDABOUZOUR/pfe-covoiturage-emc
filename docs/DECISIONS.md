@@ -402,7 +402,7 @@ Les plus récentes en bas.
 
 ### Emails aux passagers par événement
 - **Décision** : quand les horaires d'un trajet réservé sont décalés, `EditTrip` déclenche `TripRescheduled` après l'enregistrement. L'événement contient le trajet et ses anciens horaires.
-- **US-15** y abonnera l'envoi d'un email à chaque passager, via Mailer et Messenger. D'ici là, l'événement n'a pas d'abonné, et un test vérifie qu'il est déclenché.
+- **US-31** y abonne l'envoi d'un email à chaque passager dont la portion a bougé, via Mailer et Messenger.
 
 ### Modification possible jusqu'au départ
 - **Décision** : un trajet se modifie s'il est publié et que son départ n'est pas passé (`TripVoter::EDIT`, revérifié par `EditTrip`). Un trajet en cours, annulé ou terminé ne se modifie plus.
@@ -434,7 +434,7 @@ Les plus récentes en bas.
 
 ### Réservations, remboursements et emails
 - **Réservations** : US-15 et US-17 ajouteront à `CancelTrip`, **dans la même transaction**, l'annulation de chaque réservation (« annulée par le conducteur ») et son remboursement à 100 %. Un trajet ne peut donc pas être annulé sans ses réservations.
-- **Emails** : un abonné à `TripCancelled`, déclenché après l'enregistrement, les enverra.
+- **Emails** : un abonné à `TripCancelled`, déclenché après l'enregistrement, les envoie (US-31).
 - **Places** : `seats_booked` reste tel quel sur un trajet annulé, puisque personne ne peut plus y réserver.
 
 ## 2026-12-01 : rechercher un trajet (US-13)
@@ -550,7 +550,7 @@ Les plus récentes en bas.
 
 ### Annulation du trajet par le conducteur
 - **Décision** : `CancelTrip` fait passer chaque réservation confirmée à « annulée par le conducteur » (workflow `booking`), avec un remboursement de 100 %, dans la même transaction que le trajet. Les réservations déjà annulées ne changent pas.
-- **Emails** : `BookingConfirmed`, `TripRescheduled` et `TripCancelled` sont déclenchés, mais n'ont pas encore d'abonné. Les emails viennent dans une étape dédiée.
+- **Emails** : `BookingConfirmed`, `TripRescheduled` et `TripCancelled` sont déclenchés ; US-31 y abonne les emails aux passagers.
 
 ## 2026-12-01 : payer la réservation (US-17)
 
@@ -616,8 +616,8 @@ Les plus récentes en bas.
 ### Places rendues, sous le même verrou
 - **Décision** : l'annulation prend le verrou du trajet, comme `BookTrip`. Les places sont rendues sur les seuls tronçons de la portion (`TripSegment::release`), donc aussitôt réservables par un autre passager (US-20). Une annulation par le conducteur, elle, ne rend pas les places : le trajet n'est plus réservable.
 
-### Email reporté
-- **Décision** : US-22 déclenche `BookingCancelledByPassenger` après l'enregistrement. L'email de confirmation viendra dans l'étape dédiée aux emails, avec ceux de `BookingConfirmed`, `TripRescheduled` et `TripCancelled`.
+### Email de confirmation
+- **Décision** : US-22 déclenche `BookingCancelledByPassenger` après l'enregistrement. L'email de confirmation est envoyé par US-31, avec ceux de `BookingConfirmed`, `TripRescheduled` et `TripCancelled`.
 
 ## 2026-12-01 : clore automatiquement les trajets terminés (US-23)
 
@@ -784,3 +784,29 @@ Les plus récentes en bas.
 
 ### Constaté à la vérification manuelle
 - Avec OSRM injoignable (`OSRM_URL` invalide, aucune vraie demande), Safi → El Jadida a été suggéré à 115 DH sur ≈ 162 km estimés et publié sans erreur. Une fois OSRM rétabli, `app:trips:route` a remplacé l'estimation par la distance routière (145 km, 1 h 39) en une seule demande. Sur ce tronçon côtier assez direct, le facteur 1,3 surestime d'environ 12 % : le conducteur est donc invité à vérifier le prix.
+
+## 2026-12-02 : prévenir les passagers par email (US-31)
+
+### Quatre emails, au passager seulement
+- **Décision** : un email au passager quand sa réservation est confirmée, quand les horaires de sa portion sont décalés (US-11), quand le conducteur annule le trajet (US-12) et quand il annule lui-même (US-22).
+- **Seuls les concernés** : un décalage ne prévient que les passagers dont la montée ou la descente a bougé. L'annulation du trajet ne prévient que les réservations qu'elle a annulées (« annulée par le conducteur ») : un passager qui avait déjà annulé ne reçoit rien.
+- **Le conducteur n'est pas prévenu** : hors du périmètre choisi pour l'énoncé. Il voit ses passagers dans son espace.
+- **Données personnelles** : la confirmation contient le téléphone du conducteur et la plaque, comme la page de réservation (US-15). Elle n'est adressée qu'au passager concerné, et aucun email ne mentionne les autres passagers.
+
+### Envoi asynchrone, jamais bloquant
+- **Décision** : `PassengerEmailListener` écoute les quatre événements, déjà déclenchés après l'enregistrement. L'email (`TemplatedEmail`) est rendu pendant la requête, puis mis en file Messenger sur le transport `async` (Doctrine). Le worker l'envoie, avec 3 réessais espacés, puis le place dans la file `failed`. `messenger:failed:retry` le relance.
+- **Pourquoi** : une panne du serveur d'emails ne ralentit ni ne bloque une réservation, et l'email n'est pas perdu.
+- **Ceinture de sécurité** : une erreur pendant le rendu ou la mise en file est journalisée et ne remonte pas. La réservation ou l'annulation, déjà enregistrée, reste valide.
+- **Rendu pendant la requête** : le message mis en file ne contient plus d'entité, et les liens absolus utilisent l'adresse du site appelé.
+- **Worker** : le service `worker` de Docker Compose consomme `async` et `scheduler_default`.
+- **Test** : le transport `async` est `in-memory://`. Les tests lisent les emails mis en file, et rien n'est envoyé.
+
+### Gabarits
+- **Décision** : une mise en page commune de 600 px aux couleurs du site, avec les styles en ligne (beaucoup de messageries ignorent `<style>`), et une version texte pour chaque email. Horaires à l'heure du Maroc, montants en DH, lien « Voir ma réservation ».
+- **Pas de vue entité** : `PassengerEmails` prépare un `BookingEmailView` ; les gabarits ne naviguent pas dans les entités.
+- **Expéditeur** : `MAILER_FROM`, par défaut « Covoiturage régional <no-reply@covoiturage.test> ». À remplacer par une vraie adresse en production.
+
+### Constaté à la vérification manuelle
+- Les quatre emails sont arrivés dans Mailpit, en HTML et en texte.
+- Mailpit arrêté pendant une annulation : l'annulation a réussi sans erreur, et l'email est passé dans `failed` après 3 réessais. Il est reparti avec `messenger:failed:retry` une fois Mailpit relancé.
+- **Bug corrigé** : dans la version texte de « Horaires modifiés », les lignes de la montée et de la descente étaient collées. Le test vérifie maintenant les retours à la ligne.
