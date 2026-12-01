@@ -2,12 +2,20 @@
 
 namespace App\Controller;
 
+use App\Domain\Trip\EditTrip;
+use App\Domain\Trip\InvalidTripPlan;
+use App\Domain\Trip\TripBookedMeanwhile;
+use App\Domain\Trip\TripData;
+use App\Domain\Trip\TripNotEditable;
+use App\Domain\Trip\VehicleNotAvailable;
 use App\Entity\Trip;
 use App\Entity\User;
+use App\Form\TripType;
 use App\Repository\TripRepository;
 use App\Security\Voter\TripVoter;
 use Psr\Clock\ClockInterface;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
+use Symfony\Component\Form\FormError;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Response;
 use Symfony\Component\Routing\Attribute\Route;
@@ -51,5 +59,39 @@ final class DriverTripController extends AbstractController
     public function show(Trip $trip): Response
     {
         return $this->render('driver_trip/show.html.twig', ['trip' => $trip]);
+    }
+
+    /**
+     * US-11 : modifier un trajet. Tout est modifiable sans réservation ; ensuite, seulement les horaires.
+     */
+    #[Route('/{id}/modifier', name: 'app_driver_trip_edit', requirements: ['id' => '\d+'], methods: ['GET', 'POST'])]
+    #[IsGranted(TripVoter::EDIT, 'trip')]
+    public function edit(Trip $trip, Request $request, EditTrip $editTrip, #[CurrentUser] User $user): Response
+    {
+        $locked = $trip->hasBookings();
+        $data = TripData::fromTrip($trip);
+        $form = $this->createForm(TripType::class, $data, ['driver' => $user, 'locked' => $locked]);
+        $form->handleRequest($request);
+
+        if ($form->isSubmitted() && $form->isValid()) {
+            try {
+                $rescheduled = $editTrip($user, $trip, $data);
+                $this->addFlash('success', $rescheduled ? 'Horaires décalés : les passagers seront prévenus par email.' : 'Trajet modifié.');
+
+                return $this->redirectToRoute('app_driver_trip_show', ['id' => $trip->getId()]);
+            } catch (VehicleNotAvailable $e) {
+                $form->get('vehicle')->addError(new FormError($e->getMessage()));
+            } catch (InvalidTripPlan $e) {
+                foreach ($e->violations as $violation) {
+                    $form->addError(new FormError((string) $violation->getMessage()));
+                }
+            } catch (TripBookedMeanwhile|TripNotEditable $e) {
+                $this->addFlash('error', $e->getMessage());
+
+                return $this->redirectToRoute('app_driver_trip_show', ['id' => $trip->getId()]);
+            }
+        }
+
+        return $this->render('driver_trip/edit.html.twig', ['trip' => $trip, 'form' => $form, 'locked' => $locked]);
     }
 }

@@ -4,14 +4,16 @@ namespace App\Security\Voter;
 
 use App\Entity\Trip;
 use App\Entity\User;
+use Psr\Clock\ClockInterface;
 use Symfony\Component\Security\Core\Authentication\Token\TokenInterface;
 use Symfony\Component\Security\Core\Authorization\Voter\Vote;
 use Symfony\Component\Security\Core\Authorization\Voter\Voter;
 
 /**
  * US-04 / US-10 : seul le conducteur d'un trajet accède à sa fiche de gestion (passagers, téléphones).
+ * US-11 : il ne le modifie que s'il est publié et pas encore parti.
  *
- * US-11 (modifier) et US-12 (annuler) ajouteront leurs attributs. L'administrateur n'est pas une exception :
+ * US-12 (annuler) ajoutera son attribut. L'administrateur n'est pas une exception :
  * il consulte les trajets depuis le back-office.
  *
  * @extends Voter<string, Trip>
@@ -19,10 +21,15 @@ use Symfony\Component\Security\Core\Authorization\Voter\Voter;
 final class TripVoter extends Voter
 {
     public const MANAGE = 'TRIP_MANAGE';
+    public const EDIT = 'TRIP_EDIT';
+
+    public function __construct(private readonly ClockInterface $clock)
+    {
+    }
 
     protected function supports(string $attribute, mixed $subject): bool
     {
-        return self::MANAGE === $attribute && $subject instanceof Trip;
+        return \in_array($attribute, [self::MANAGE, self::EDIT], true) && $subject instanceof Trip;
     }
 
     protected function voteOnAttribute(string $attribute, mixed $subject, TokenInterface $token, ?Vote $vote = null): bool
@@ -33,6 +40,10 @@ final class TripVoter extends Voter
             return false;
         }
 
-        return $subject->getDriver()->getId() === $user->getId();
+        if ($subject->getDriver()->getId() !== $user->getId()) {
+            return false;
+        }
+
+        return self::MANAGE === $attribute || $subject->isEditableAt($this->clock->now());
     }
 }

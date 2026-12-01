@@ -15,7 +15,9 @@ use Symfony\Component\Form\FormBuilderInterface;
 use Symfony\Component\OptionsResolver\OptionsResolver;
 
 /**
- * Publication d'un trajet (US-08). Le choix du véhicule est limité à ceux du conducteur.
+ * Publication (US-08) et modification (US-11) d'un trajet. Le choix du véhicule est limité à ceux du conducteur.
+ * Option locked (trajet réservé) : seuls les horaires restent modifiables ; les champs désactivés gardent
+ * les valeurs du trajet.
  *
  * @extends AbstractType<TripData>
  */
@@ -24,6 +26,7 @@ final class TripType extends AbstractType
     public function buildForm(FormBuilderInterface $builder, array $options): void
     {
         $driver = $options['driver'];
+        $locked = $options['locked'];
 
         $builder
             ->add('vehicle', EntityType::class, [
@@ -37,17 +40,20 @@ final class TripType extends AbstractType
                 'choice_label' => static fn (Vehicle $vehicle): string => \sprintf('%s (%d places)', $vehicle, $vehicle->getSeats()),
                 'label' => 'Véhicule',
                 'invalid_message' => 'Choisissez l\'un de vos véhicules.',
+                'disabled' => $locked,
             ])
             ->add('seats', IntegerType::class, [
                 'label' => 'Places proposées',
                 'help' => 'Au plus le nombre de places passagers du véhicule.',
                 'attr' => ['min' => 1, 'max' => 8],
+                'disabled' => $locked,
             ])
             ->add('stops', CollectionType::class, [
                 'entry_type' => StopType::class,
-                'allow_add' => true,
-                'allow_delete' => true,
-                'prototype' => true,
+                'entry_options' => ['locked' => $locked],
+                'allow_add' => !$locked,
+                'allow_delete' => !$locked,
+                'prototype' => !$locked,
                 'label' => 'Étapes',
                 'error_bubbling' => false,
             ]);
@@ -57,7 +63,9 @@ final class TripType extends AbstractType
     {
         $resolver->setDefaults([
             'data_class' => TripData::class,
+            'locked' => false,
         ]);
+        $resolver->setAllowedTypes('locked', 'bool');
         $resolver->setRequired('driver');
         $resolver->setAllowedTypes('driver', User::class);
     }

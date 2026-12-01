@@ -12,6 +12,9 @@
         · {{ trip.vehicle }}
         · {{ trip.totalSeats }} {{ trip.totalSeats > 1 ? 'places proposées' : 'place proposée' }}
     </p>
+    {% if is_granted('TRIP_EDIT', trip) %}
+        <p><a href="{{ path('app_driver_trip_edit', {id: trip.id}) }}">Modifier le trajet</a></p>
+    {% endif %}
 
     <section aria-labelledby="segments">
         <h2 id="segments">Tronçons et places restantes</h2>

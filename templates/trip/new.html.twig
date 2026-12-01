@@ -2,47 +2,11 @@
 
 {% block title %}Publier un trajet · {{ parent() }}{% endblock %}
 
-{% macro stop_row(stop, first) %}
-    <fieldset class="trip-stop" data-trip-stops-target="stop">
-        <legend data-trip-stops-target="legend">Étape</legend>
-        {{ form_row(stop.city) }}
-        {{ form_row(stop.at) }}
-        {% if first %}
-            {% do stop.priceCents.setRendered %}
-        {% else %}
-            {{ form_row(stop.priceCents) }}
-        {% endif %}
-        <button type="button" data-action="trip-stops#remove">Retirer cette étape</button>
-    </fieldset>
-{% endmacro %}
-
 {% block body %}
     <h1>Publier un trajet</h1>
 
     <p>Indiquez le départ, les étapes intermédiaires et l'arrivée, dans l'ordre, avec leurs horaires
         (heure du Maroc). Pour chaque étape après le départ, fixez le prix par place du tronçon qui y mène.</p>
 
-    {{ form_start(form, {attr: {novalidate: 'novalidate'}}) }}
-        {{ form_errors(form) }}
-        {{ form_row(form.vehicle) }}
-        {{ form_row(form.seats) }}
-
-        <div data-controller="trip-stops"
-             data-trip-stops-prototype-value="{{ _self.stop_row(form.stops.vars.prototype, false)|e('html_attr') }}"
-             data-trip-stops-index-value="{{ form.stops|length > 0 ? max(form.stops|keys) + 1 : 0 }}"
-             data-trip-stops-min-value="2"
-             data-trip-stops-max-value="8">
-            <h2>Étapes</h2>
-            {{ form_errors(form.stops) }}
-            <div data-trip-stops-target="list">
-                {% for stop in form.stops %}
-                    {{ _self.stop_row(stop, loop.first) }}
-                {% endfor %}
-            </div>
-            {% do form.stops.setRendered %}
-            <button type="button" data-action="trip-stops#add" data-trip-stops-target="addButton">Ajouter une étape</button>
-        </div>
-
-        <button type="submit">Publier le trajet</button>
-    {{ form_end(form) }}
+    {{ include('trip/_form.html.twig', {submit_label: 'Publier le trajet'}) }}
 {% endblock %}

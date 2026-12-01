@@ -16,6 +16,7 @@ use Symfony\Component\OptionsResolver\OptionsResolver;
 /**
  * Une étape : ville, horaire saisi à l'heure de Casablanca (enregistré en UTC),
  * et prix en DH du tronçon depuis l'étape précédente (enregistré en centimes).
+ * Option locked (US-11, trajet réservé) : seul l'horaire reste modifiable.
  *
  * @extends AbstractType<StopData>
  */
@@ -30,6 +31,7 @@ final class StopType extends AbstractType
                 'query_builder' => static fn (EntityRepository $cities): QueryBuilder => $cities->createQueryBuilder('c')->orderBy('c.name', 'ASC'),
                 'placeholder' => 'Choisir une ville',
                 'label' => 'Ville',
+                'disabled' => $options['locked'],
             ])
             ->add('at', DateTimeType::class, [
                 'label' => 'Horaire',
@@ -44,6 +46,7 @@ final class StopType extends AbstractType
                 'divisor' => 100,
                 'input' => 'integer',
                 'required' => false,
+                'disabled' => $options['locked'],
             ]);
     }
 
@@ -51,6 +54,8 @@ final class StopType extends AbstractType
     {
         $resolver->setDefaults([
             'data_class' => StopData::class,
+            'locked' => false,
         ]);
+        $resolver->setAllowedTypes('locked', 'bool');
     }
 }

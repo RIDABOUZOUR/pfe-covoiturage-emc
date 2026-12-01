@@ -1,0 +1,57 @@
+{#
+    Formulaire d'un trajet, partagé par la publication (US-08) et la modification (US-11).
+    Variables : form, submit_label, locked (trajet réservé : seuls les horaires changent),
+    planned (horaires annoncés par position, affichés en mode verrouillé).
+#}
+{% set locked = locked ?? false %}
+{% set planned = planned ?? [] %}
+
+{% macro stop_row(stop, first, locked, planned_at) %}
+    <fieldset class="trip-stop" data-trip-stops-target="stop">
+        <legend data-trip-stops-target="legend">Étape</legend>
+        {{ form_row(stop.city) }}
+        {{ form_row(stop.at) }}
+        {% if planned_at %}
+            <p class="planned-at">Horaire annoncé : {{ planned_at|date('d/m/Y H:i') }}</p>
+        {% endif %}
+        {% if first %}
+            {% do stop.priceCents.setRendered %}
+        {% else %}
+            {{ form_row(stop.priceCents) }}
+        {% endif %}
+        {% if not locked %}
+            <button type="button" data-action="trip-stops#remove">Retirer cette étape</button>
+        {% endif %}
+    </fieldset>
+{% endmacro %}
+
+{% if locked %}
+    <p class="trip-locked" role="note">Ce trajet a des réservations : seuls les horaires peuvent être décalés,
+        de 30 minutes au plus. Pour un changement plus important, annulez le trajet.</p>
+{% endif %}
+
+{{ form_start(form, {attr: {novalidate: 'novalidate'}}) }}
+    {{ form_errors(form) }}
+    {{ form_row(form.vehicle) }}
+    {{ form_row(form.seats) }}
+
+    <div data-controller="trip-stops"
+         data-trip-stops-prototype-value="{{ locked ? '' : _self.stop_row(form.stops.vars.prototype, false, false, null)|e('html_attr') }}"
+         data-trip-stops-index-value="{{ form.stops|length > 0 ? max(form.stops|keys) + 1 : 0 }}"
+         data-trip-stops-min-value="{{ locked ? form.stops|length : 2 }}"
+         data-trip-stops-max-value="{{ locked ? form.stops|length : 8 }}">
+        <h2>Étapes</h2>
+        {{ form_errors(form.stops) }}
+        <div data-trip-stops-target="list">
+            {% for stop in form.stops %}
+                {{ _self.stop_row(stop, loop.first, locked, locked ? planned[loop.index0] ?? null : null) }}
+            {% endfor %}
+        </div>
+        {% do form.stops.setRendered %}
+        {% if not locked %}
+            <button type="button" data-action="trip-stops#add" data-trip-stops-target="addButton">Ajouter une étape</button>
+        {% endif %}
+    </div>
+
+    <button type="submit">{{ submit_label }}</button>
+{{ form_end(form) }}

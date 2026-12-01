@@ -1,7 +1,8 @@
 import { Controller } from '@hotwired/stimulus';
 
 /*
- * Ajoute et retire des étapes dans le formulaire de publication d'un trajet (US-08).
+ * Ajoute et retire des étapes dans le formulaire de publication d'un trajet (US-08) ou de modification (US-11).
+ * Trajet réservé : pas de bouton d'ajout ni de retrait, seules les légendes sont mises à jour.
  * Le serveur revalide tout : 2 à 8 étapes, horaires croissants, ville unique, prix.
  */
 export default class extends Controller {
@@ -36,8 +37,13 @@ export default class extends Controller {
             legend.textContent = i === 0 ? 'Départ' : (i === count - 1 ? 'Arrivée' : `Étape ${i}`);
         });
         this.stopTargets.forEach((stop) => {
-            stop.querySelector('[data-action="trip-stops#remove"]').hidden = count <= this.minValue;
+            const button = stop.querySelector('[data-action="trip-stops#remove"]');
+            if (button) {
+                button.hidden = count <= this.minValue;
+            }
         });
-        this.addButtonTarget.hidden = count >= this.maxValue;
+        if (this.hasAddButtonTarget) {
+            this.addButtonTarget.hidden = count >= this.maxValue;
+        }
     }
 }
