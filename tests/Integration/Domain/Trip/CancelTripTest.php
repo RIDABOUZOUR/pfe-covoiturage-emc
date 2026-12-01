@@ -3,6 +3,7 @@
 namespace App\Tests\Integration\Domain\Trip;
 
 use App\Domain\Booking\BookingStatus;
+use App\Domain\Payment\PaymentType;
 use App\Domain\Trip\CancelTrip;
 use App\Domain\Trip\CancelTripData;
 use App\Domain\Trip\Event\TripCancelled;
@@ -160,6 +161,24 @@ final class CancelTripTest extends KernelTestCase
         self::assertSame(20_000, $booking->getRefundCents(), '2 places × 100 DH, remboursées à 100 %.');
         self::assertSame('2026-12-01 10:00', $booking->getCancelledAt()?->format('Y-m-d H:i'));
         self::assertSame(BookingStatus::CancelledByPassenger, $bookings->find($alreadyCancelled->getId())?->getStatus(), 'Une réservation déjà annulée ne change pas.');
+    }
+
+    /** US-17 : le remboursement passe par la banque simulée et laisse une trace. */
+    public function testLeRemboursementEstUnPaiementDeLaBanque(): void
+    {
+        $booking = BookingFactory::createOne(['trip' => $this->trip, 'seats' => 2]);
+
+        $this->cancel();
+
+        $this->reload();
+        $booking = self::getContainer()->get(BookingRepository::class)->find($booking->getId());
+        $refund = $booking?->getRefund();
+        self::assertNotNull($refund);
+        self::assertSame(PaymentType::Refund, $refund->getType());
+        self::assertSame(20_000, $refund->getAmountCents());
+        self::assertSame('4242', $refund->getCardLast4(), 'Le remboursement revient sur la carte du débit.');
+        self::assertStringStartsWith('SIM-', $refund->getProviderRef());
+        self::assertNotSame($booking->getCharge()?->getProviderRef(), $refund->getProviderRef());
     }
 
     private function cancel(?string $reason = null): void

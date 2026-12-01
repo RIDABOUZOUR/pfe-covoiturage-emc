@@ -5,6 +5,7 @@ namespace App\Tests\Factory;
 use App\Domain\Booking\BookingReference;
 use App\Domain\Booking\BookingStatus;
 use App\Entity\Booking;
+use App\Entity\Payment;
 use App\Entity\Trip;
 use App\Entity\User;
 use Symfony\Component\Clock\Clock;
@@ -12,7 +13,8 @@ use Symfony\Component\Uid\Uuid;
 use Zenstruck\Foundry\Persistence\PersistentObjectFactory;
 
 /**
- * Crée des réservations sans passer par BookTrip, en occupant les places des tronçons comme lui.
+ * Crée des réservations sans passer par BookTrip, en occupant les places des tronçons et avec un débit
+ * (carte …4242), comme lui.
  * Attributs : trip, passenger, from, to (positions ; par défaut le trajet complet), seats, status.
  *
  * @extends PersistentObjectFactory<Booking>
@@ -67,6 +69,7 @@ final class BookingFactory extends PersistentObjectFactory
                 Clock::get()->now(),
             );
             $booking->setStatus($attributes['status']);
+            Payment::charge($booking, $price * $seats, 'SIM-'.strtoupper(bin2hex(random_bytes(6))), '4242', Clock::get()->now());
 
             return $booking;
         });

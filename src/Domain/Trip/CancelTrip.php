@@ -2,7 +2,9 @@
 
 namespace App\Domain\Trip;
 
+use App\Domain\Payment\PaymentGateway;
 use App\Domain\Trip\Event\TripCancelled;
+use App\Entity\Payment;
 use App\Entity\Trip;
 use App\Entity\User;
 use App\Repository\BookingRepository;
@@ -18,7 +20,7 @@ use Symfony\Component\Workflow\WorkflowInterface;
  * qui ne retiennent que les trajets publiés, et compte dans les annulations du conducteur.
  *
  * Dans la même transaction, chaque réservation confirmée passe à « annulée par le conducteur » et est
- * remboursée à 100 % (US-15). Les places ne sont pas rendues : plus personne ne peut réserver ce trajet.
+ * remboursée à 100 % par la banque simulée, avec un paiement de type remboursement (US-15, US-17). Les places ne sont pas rendues : plus personne ne peut réserver ce trajet.
  * Les emails partiront de TripCancelled.
  */
 final readonly class CancelTrip
@@ -31,6 +33,7 @@ final readonly class CancelTrip
         private WorkflowInterface $tripStateMachine,
         private WorkflowInterface $bookingStateMachine,
         private BookingRepository $bookings,
+        private PaymentGateway $gateway,
     ) {
     }
 
@@ -60,7 +63,12 @@ final readonly class CancelTrip
             $trip->recordCancellation($this->clock->now(), '' === $reason ? null : $reason);
             foreach ($this->bookings->findConfirmedForTrip($trip) as $booking) {
                 $this->bookingStateMachine->apply($booking, 'cancel_by_driver');
-                $booking->recordCancellation($this->clock->now(), $booking->getTotalPriceCents());
+                $refund = $booking->getTotalPriceCents();
+                $booking->recordCancellation($this->clock->now(), $refund);
+                $charge = $booking->getCharge();
+                if (null !== $charge) {
+                    Payment::refund($charge, $refund, $this->gateway->refund($charge, $refund), $this->clock->now());
+                }
             }
             $this->entityManager->flush();
         });
