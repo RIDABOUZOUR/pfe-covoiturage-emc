@@ -25,8 +25,9 @@ Un conducteur publie un trajet avec des étapes, par exemple Agadir → Essaouir
 | Avis : le passager note le conducteur, le conducteur note ses passagers (14 jours), note moyenne affichée | US-24, US-25 |
 | Profil public : notes conducteur et passager, trajets effectués et annulés, avis reçus | US-26 |
 | Back-office : bouton « Localiser » qui trouve la position d'une ville (Nominatim, avec cache et une demande par seconde) | US-27 |
+| Prix suggéré par tronçon selon la distance routière (OSRM, 0,70 DH par km), distance et durée du trajet enregistrées | US-28 |
 
-Pas encore faits : la carte et la distance (US-28 et suivantes) et les emails aux passagers.
+Pas encore faits : la carte (US-29), l'estimation de secours sans service de carte (US-30) et les emails aux passagers.
 
 ## Stack
 
@@ -153,6 +154,8 @@ php bin/phpunit
 Clôture des trajets terminés (US-23) : elle tourne seule dans le service `worker` de Docker Compose. En local, lancez le worker en arrière-plan avec `symfony run -d php bin/console messenger:consume scheduler_default`, ou clôturez à la main avec `php bin/console app:trips:complete`.
 
 Localisation des villes (US-27) : le bouton « Localiser » du back-office interroge Nominatim (OpenStreetMap). L'application s'identifie par la variable `NOMINATIM_USER_AGENT` ; pour un déploiement réel, mettez-y le nom de l'application et un contact, dans `.env.local`. Les réponses sont conservées dans la table `geocode_cache`, et les tests n'appellent jamais Nominatim.
+
+Prix suggérés (US-28) : le bouton « Suggérer les prix » du formulaire de trajet interroge le serveur OSRM public (`OSRM_URL`), une demande par tronçon jamais vu, une par seconde au plus. Les itinéraires sont conservés dans la table `route_cache`, et les tests n'appellent jamais OSRM.
 
 `.env.example` pointe déjà vers MySQL sur `127.0.0.1:3307`. Pour recevoir les emails dans Mailpit, mettez `MAILER_DSN=smtp://127.0.0.1:1025` dans `.env` ou dans `.env.local`.
 

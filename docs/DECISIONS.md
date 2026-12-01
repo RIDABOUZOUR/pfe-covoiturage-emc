@@ -273,7 +273,7 @@ Les plus récentes en bas.
   - `price_cents > 0` ;
   - de 1 à 8 places ;
   - une ville utilisée ne peut pas être supprimée (clé étrangère RESTRICT, ce qui ferme le point en attente d'US-05).
-- **Niveau 4** : les colonnes distance, durée et tracé restent vides en attendant OSRM.
+- **Niveau 4** : les colonnes distance, durée et tracé restent vides en attendant OSRM (remplies depuis US-28).
 
 ### Un horaire par étape
 - **Décision** : le conducteur saisit une seule heure par étape : le départ, le passage, puis l'arrivée. `arrival_at` et `departure_at` reçoivent la même valeur.
@@ -332,7 +332,7 @@ Les plus récentes en bas.
 - **Décision** : le prix par place d'une portion, de l'étape i à l'étape j, est la somme des `price_cents` des tronçons i..j-1. Le calcul est fait par `SegmentPricer`, que réutiliseront la recherche, la fiche et la réservation (US-13 à US-15).
 - **Conséquence** : prix(a, c) = prix(a, b) + prix(b, c). Réserver en deux morceaux ne coûte donc jamais moins cher qu'en une fois. Un test le vérifie sur toutes les combinaisons a < b < c.
 - `Trip::getFullPriceCents()` disparaît : le calcul de prix vit dans le domaine, pas dans l'entité.
-- **Niveau 4** : le prix suggéré à partir de la distance (`suggest(distanceM)`) attend le calcul d'itinéraire par OSRM.
+- **Niveau 4** : le prix suggéré à partir de la distance (`suggest(distanceM)`) attend le calcul d'itinéraire par OSRM (fait par US-28, `PriceSuggester`).
 
 ### Affichage « 1 250,50 DH » au lieu de `format_currency('MAD')`
 - **Décision** : les montants s'affichent avec `Dh::format()` et le filtre Twig `|dh`, par exemple « 1 250,50 DH ». Une espace fine insécable sépare les milliers, et une espace insécable précède « DH ».
@@ -690,3 +690,32 @@ Les plus récentes en bas.
 - **Introuvable conservé** : une ville introuvable est aussi conservée (latitude et longitude vides) et n'est pas redemandée.
 - **Pannes non conservées** : un délai dépassé, une erreur 5xx ou une réponse illisible ne sont pas conservés, pour qu'un nouveau clic réessaie.
 - **Hypothèse** : pas d'expiration. Les villes ne bougent pas ; un administrateur qui veut une autre position la saisit à la main.
+
+## 2026-12-01 : prix suggéré selon la distance routière (US-28)
+
+### Formule
+- **Décision** : prix suggéré = distance en km × 0,70 DH, arrondi aux 5 DH supérieurs, calculé en entiers : `ceil(distance_m × 70 / 500 000) × 500` centimes. 173 km donnent 125 DH ; 100 km donnent exactement 70 DH, sans arrondi en plus. Le minimum est de 5 DH.
+- **Pas de flottant sur l'argent** : la distance est en mètres et le prix en centimes, comme le reste du projet.
+
+### Déclenchement et saisie
+- **Décision** : un bouton « Suggérer les prix » dans le formulaire de publication et de modification. La demande part au clic seulement, pour tout le trajet, jamais pendant le choix des villes.
+- **Un prix saisi n'est jamais écrasé** : la suggestion remplit les prix vides. Pour les autres, elle s'affiche dessous (« Suggéré : 125,00 DH (173 km, 2 h 05) »). Le conducteur reste libre du prix, qui n'est jamais imposé à la publication.
+- **Trajet réservé** : pas de bouton, puisque les prix y sont figés (US-11).
+- **Pas de règle en JavaScript** : le serveur renvoie la valeur du champ déjà formatée, avec le même convertisseur que le champ prix (`MoneyToLocalizedStringTransformer`). Le contrôleur Stimulus ne fait que l'insérer.
+- **Accès** : la route `/trajets/prix-suggeres` est réservée aux conducteurs et demande un jeton CSRF en en-tête, pour qu'une autre page ne puisse pas consommer le quota OSRM.
+
+### Usage mesuré d'OSRM
+- **Cache par tronçon** : une demande par paire de villes consécutives, conservée sans limite de durée dans `route_cache` (diagramme 04). Agadir → Essaouira sert à tous les trajets qui y passent. Le sens compte : Essaouira → Agadir est un autre tronçon.
+- **Clé** : l'empreinte SHA-256 des coordonnées des deux villes, à 6 décimales. Si l'administrateur déplace une ville, la clé change, et l'ancien itinéraire n'est plus utilisé.
+- **« Pas d'itinéraire » conservé**, pannes non conservées, comme pour Nominatim (US-27).
+- **Une demande par seconde** : limiteur `osrm`, partagé entre les processus, avec attente. Un trajet de 8 étapes jamais vu fait donc attendre jusqu'à 7 secondes ; les suivants passent par le cache.
+- **Identification** : le client OSRM réutilise `NOMINATIM_USER_AGENT`. Une seule variable identifie l'application auprès des services OpenStreetMap.
+- **Écriture du cache en SQL direct** (`INSERT … ON DUPLICATE KEY UPDATE`) plutôt que par l'EntityManager : un `flush()` enregistrerait aussi le trajet en cours de publication, et une violation de clé unique fermerait l'EntityManager.
+
+### Distance et durée enregistrées
+- **Décision** : à la publication (US-08) et à la modification des étapes (US-11), la distance de chaque tronçon, les sommes sur le trajet (`distance_m`, `duration_s`) et les tracés mis bout à bout (`route_geometry`, GeoJSON pour US-29) sont enregistrés.
+- **Hors du verrou** : l'itinéraire est calculé avant la transaction. Aucune demande HTTP n'a lieu sous le verrou PESSIMISTIC_WRITE d'EditTrip, qui bloquerait les réservations.
+- **Jamais bloquant** : si un seul tronçon manque (panne, pas d'itinéraire, ville sans position), rien n'est enregistré et le trajet est publié normalement, sans distance. US-30 ajoutera l'estimation à vol d'oiseau × 1,3.
+- **Modification** : un itinéraire reconstruit est recalculé. S'il ne peut pas l'être, l'ancienne distance est effacée plutôt que de rester fausse. Un simple décalage d'horaire ne recalcule rien.
+- **Affichage** : « 461 km par la route, environ 5 h 10 de conduite » sur la fiche du trajet, la distance dans l'espace conducteur, et la distance de chaque tronçon. Rien quand elle est inconnue.
+- **Hypothèse** : les trajets de démonstration ne sont pas recalculés, pour ne pas envoyer une rafale de demandes au serveur public. Ils restent sans distance jusqu'à US-30.
