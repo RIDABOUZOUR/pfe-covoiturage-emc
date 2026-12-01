@@ -42,6 +42,21 @@ services:
       mailpit:
         condition: service_started
 
+  # US-23 : tâches récurrentes du Scheduler (clôture des trajets terminés toutes les 5 minutes).
+  # Le worker s'arrête au bout d'une heure pour libérer la mémoire ; Docker le relance.
+  worker:
+    build: ./docker/php
+    command: ["php", "bin/console", "messenger:consume", "scheduler_default", "--time-limit=3600", "-vv"]
+    restart: unless-stopped
+    environment:
+      DATABASE_URL: "mysql://app:app@db:3306/covoiturage?serverVersion=8.4&charset=utf8mb4"
+      MAILER_DSN: "smtp://mailpit:1025"
+    volumes:
+      - ./:/var/www/app:z
+    depends_on:
+      db:
+        condition: service_healthy
+
   web:
     image: nginx:1.27-alpine
     ports:
