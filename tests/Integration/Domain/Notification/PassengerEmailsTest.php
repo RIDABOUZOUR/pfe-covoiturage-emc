@@ -98,8 +98,7 @@ final class PassengerEmailsTest extends KernelTestCase
         $email = $this->onlyEmail();
         self::assertSame('omar@example.test', $email->getTo()[0]->getAddress());
         self::assertSame('Horaires modifiés : Essaouira → Safi, jeudi 3 décembre', $email->getSubject());
-        self::assertStringContainsString('descente à Safi : 12:00 devient 12:15', (string) $email->getTextBody());
-        self::assertStringContainsString('montée à Essaouira : 10:00 (inchangé)', (string) $email->getTextBody());
+        self::assertStringContainsString("- montée à Essaouira : 10:00 (inchangé)\n- descente à Safi : 12:00 devient 12:15\n\nSi ces horaires", (string) $email->getTextBody());
         self::assertStringContainsString('<s>12:00</s> <strong>12:15</strong>', (string) $email->getHtmlBody());
     }
 
