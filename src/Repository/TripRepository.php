@@ -249,6 +249,24 @@ class TripRepository extends ServiceEntityRepository
     }
 
     /**
+     * US-26 : trajets effectués comme conducteur, avec la même définition que « Effectué » à l'affichage :
+     * clos (US-23), ou publiés dont toutes les étapes sont arrivées. Les trajets annulés ne comptent pas.
+     */
+    public function countCompletedAsDriver(User $driver, \DateTimeImmutable $now): int
+    {
+        return (int) $this->createQueryBuilder('t')
+            ->select('COUNT(t.id)')
+            ->where('t.driver = :driver')
+            ->andWhere(\sprintf('t.status = :completed OR (t.status = :published AND NOT EXISTS (%s))', self::NOT_ARRIVED_STOP))
+            ->setParameter('driver', $driver)
+            ->setParameter('completed', TripStatus::Completed)
+            ->setParameter('published', TripStatus::Published)
+            ->setParameter('now', $now->setTimezone(new \DateTimeZone('UTC')))
+            ->getQuery()
+            ->getSingleScalarResult();
+    }
+
+    /**
      * US-12 : nombre de trajets annulés par le conducteur, affiché dans son espace puis sur son profil public (US-26).
      */
     public function countCancelledByDriver(User $driver): int

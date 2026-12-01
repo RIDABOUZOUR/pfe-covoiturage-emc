@@ -122,6 +122,27 @@ class BookingRepository extends ServiceEntityRepository
             ->getSingleScalarResult();
     }
 
+    /**
+     * US-26 : trajets effectués comme passager, une réservation comptant pour un trajet. Même définition que
+     * « Effectuée » à l'affichage : close (US-23), ou confirmée sur un trajet publié dont la descente est passée.
+     */
+    public function countCompletedAsPassenger(User $passenger, \DateTimeImmutable $now): int
+    {
+        return (int) $this->createQueryBuilder('b')
+            ->select('COUNT(b.id)')
+            ->join('b.trip', 't')
+            ->join('b.toStop', 'a')
+            ->where('b.passenger = :passenger')
+            ->andWhere('b.status = :completed OR (b.status = :confirmed AND t.status = :published AND a.arrivalAt <= :now)')
+            ->setParameter('passenger', $passenger)
+            ->setParameter('completed', BookingStatus::Completed)
+            ->setParameter('confirmed', BookingStatus::Confirmed)
+            ->setParameter('published', TripStatus::Published)
+            ->setParameter('now', $now->setTimezone(new \DateTimeZone('UTC')))
+            ->getQuery()
+            ->getSingleScalarResult();
+    }
+
     /** Même définition de « à venir » pour les deux onglets : chaque réservation est dans exactement un. */
     private const UPCOMING = 'b.status = :confirmed AND t.status = :published AND a.arrivalAt > :now';
 
