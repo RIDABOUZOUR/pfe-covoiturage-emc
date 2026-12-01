@@ -31,7 +31,7 @@ final readonly class CancelTrip
     }
 
     /**
-     * @throws TripNotCancellable si le trajet est parti, annulé ou terminé, ou n'est pas celui du conducteur
+     * @throws TripNotCancellable        si le trajet est parti, annulé ou terminé, ou n'est pas celui du conducteur
      * @throws \InvalidArgumentException si le motif est trop long
      */
     public function __invoke(User $driver, Trip $trip, CancelTripData $data): void
