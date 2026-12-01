@@ -10,6 +10,8 @@ use App\Domain\Booking\InvalidBookingRequest;
 use App\Domain\Booking\NotEnoughSeats;
 use App\Domain\Booking\TripNotBookable;
 use App\Domain\Payment\CardDetails;
+use App\Domain\Payment\InvalidCard;
+use App\Domain\Payment\PaymentDeclined;
 use App\Domain\Trip\PortionQuoter;
 use App\Domain\Trip\TripStatus;
 use App\Entity\Booking;
@@ -66,6 +68,9 @@ final class BookingController extends AbstractController
                 $this->clock->now(),
             );
             $booking = $bookTrip($user, new BookingRequest($trip, $from, $to, $seats, $key, $card));
+        } catch (InvalidCard|PaymentDeclined $e) {
+            // Rien n'est réservé avec cette clé : le passager peut réessayer avec une autre carte.
+            return $this->recap($trip, $user, $from, $to, $seats, $key, $e->getMessage(), Response::HTTP_UNPROCESSABLE_ENTITY, canRetry: true);
         } catch (BookingRefused $e) {
             return $this->recap($trip, $user, $from, $to, $seats, $key, $e->getMessage(), Response::HTTP_UNPROCESSABLE_ENTITY);
         }
@@ -86,7 +91,7 @@ final class BookingController extends AbstractController
      * Récapitulatif avant confirmation. Sans erreur à afficher, il annonce d'avance pourquoi la réservation serait
      * refusée (trajet du passager, annulé, parti, plus assez de places) et ne propose alors pas de confirmer.
      */
-    private function recap(Trip $trip, User $user, int $from, int $to, int $seats, string $key, ?string $error = null, int $status = Response::HTTP_OK): Response
+    private function recap(Trip $trip, User $user, int $from, int $to, int $seats, string $key, ?string $error = null, int $status = Response::HTTP_OK, bool $canRetry = false): Response
     {
         $last = \count($trip->getStops()) - 1;
         $validPortion = $from >= 0 && $to <= $last && $to > $from;
@@ -114,6 +119,7 @@ final class BookingController extends AbstractController
             'seats' => $seats,
             'idempotency_key' => $key,
             'error' => $error,
+            'can_confirm' => null !== $quote && (null === $error || $canRetry),
         ], new Response(status: $status));
     }
 }

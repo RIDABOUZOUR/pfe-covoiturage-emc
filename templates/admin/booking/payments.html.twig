@@ -1,0 +1,23 @@
+{# Paiements simulés d'une réservation, en lecture seule (US-17). #}
+<table class="table table-sm datagrid">
+    <thead>
+        <tr>
+            <th scope="col">Type</th>
+            <th scope="col">Montant</th>
+            <th scope="col">Référence</th>
+            <th scope="col">Carte</th>
+            <th scope="col">Date</th>
+        </tr>
+    </thead>
+    <tbody>
+        {% for payment in entity.instance.payments %}
+            <tr data-payment="{{ payment.type.value }}">
+                <td>{{ payment.type.label }}</td>
+                <td>{{ payment.amountCents|dh }}</td>
+                <td>{{ payment.providerRef }}</td>
+                <td>{{ payment.cardLast4 ? '•••• ' ~ payment.cardLast4 : '—' }}</td>
+                <td>{{ payment.createdAt|date('d/m/Y H:i') }}</td>
+            </tr>
+        {% endfor %}
+    </tbody>
+</table>

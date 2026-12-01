@@ -45,7 +45,7 @@
                 </p>
             {% endif %}
 
-            {% if quote and not error %}
+            {% if can_confirm %}
                 <form method="post" action="{{ path('app_booking_new', {id: trip.id}) }}" class="booking-form">
                     <input type="hidden" name="montee" value="{{ from }}">
                     <input type="hidden" name="descente" value="{{ to }}">

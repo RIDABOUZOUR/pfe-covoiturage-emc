@@ -37,10 +37,19 @@
                     <dt>Véhicule</dt>
                     <dd class="booking-vehicle">{{ trip.vehicle.brand }} {{ trip.vehicle.model }}, {{ trip.vehicle.color|lower }}, <span class="plate">{{ trip.vehicle.plate }}</span></dd>
                 </div>
+                {% set charge = booking.charge %}
+                {% if charge %}
+                    <div>
+                        <dt>Paiement</dt>
+                        <dd class="booking-payment">
+                            {%- if charge.cardLast4 %}Payé par carte •••• {{ charge.cardLast4 }}{% else %}Payé{% endif %}, transaction {{ charge.providerRef -}}
+                        </dd>
+                    </div>
+                {% endif %}
                 {% if booking.refundCents is not null %}
                     <div>
                         <dt>Remboursement</dt>
-                        <dd class="booking-refund">{{ booking.refundCents|dh }}</dd>
+                        <dd class="booking-refund">{{ booking.refundCents|dh }}{% if booking.refund %}, transaction {{ booking.refund.providerRef }}{% endif %}</dd>
                     </div>
                 {% endif %}
             </dl>

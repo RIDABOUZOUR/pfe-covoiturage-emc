@@ -12,6 +12,7 @@ use EasyCorp\Bundle\EasyAdminBundle\Config\Filters;
 use EasyCorp\Bundle\EasyAdminBundle\Controller\AbstractCrudController;
 use EasyCorp\Bundle\EasyAdminBundle\Field\AssociationField;
 use EasyCorp\Bundle\EasyAdminBundle\Field\ChoiceField;
+use EasyCorp\Bundle\EasyAdminBundle\Field\CollectionField;
 use EasyCorp\Bundle\EasyAdminBundle\Field\DateTimeField;
 use EasyCorp\Bundle\EasyAdminBundle\Field\IntegerField;
 use EasyCorp\Bundle\EasyAdminBundle\Field\TextField;
@@ -19,7 +20,7 @@ use EasyCorp\Bundle\EasyAdminBundle\Filter\ChoiceFilter;
 use EasyCorp\Bundle\EasyAdminBundle\Filter\EntityFilter;
 
 /**
- * US-15 : l'administrateur consulte les réservations.
+ * US-15 : l'administrateur consulte les réservations ; US-17 : et leurs paiements simulés.
  *
  * Consultation seule : la portion, les places et le prix d'une réservation ne changent jamais à la main
  * (docs/DECISIONS.md) ; seuls les services de réservation et d'annulation les écrivent, sous verrou.
@@ -73,6 +74,9 @@ final class BookingCrudController extends AbstractCrudController
         yield IntegerField::new('refundCents', 'Remboursement')
             ->formatValue(static fn (?int $cents): string => null === $cents ? '' : Dh::format($cents))
             ->onlyOnDetail();
+        yield CollectionField::new('payments', 'Paiements')
+            ->onlyOnDetail()
+            ->setTemplatePath('admin/booking/payments.html.twig');
         yield TextField::new('idempotencyKey', 'Clé d\'idempotence')->onlyOnDetail();
     }
 
