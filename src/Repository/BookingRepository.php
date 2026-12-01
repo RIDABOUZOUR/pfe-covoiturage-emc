@@ -3,9 +3,12 @@
 namespace App\Repository;
 
 use App\Domain\Booking\BookingStatus;
+use App\Domain\Trip\TripStatus;
 use App\Entity\Booking;
 use App\Entity\Trip;
+use App\Entity\User;
 use Doctrine\Bundle\DoctrineBundle\Repository\ServiceEntityRepository;
+use Doctrine\ORM\QueryBuilder;
 use Doctrine\Persistence\ManagerRegistry;
 
 /**
@@ -44,5 +47,75 @@ class BookingRepository extends ServiceEntityRepository
             ->getResult();
 
         return $bookings;
+    }
+
+    /**
+     * US-21 : réservations à venir du passager. Confirmées, sur un trajet publié, dont l'étape de descente n'est pas
+     * passée : un trajet en cours reste à venir. De la montée la plus proche à la plus lointaine.
+     *
+     * @return list<Booking>
+     */
+    public function findUpcomingForPassenger(User $passenger, \DateTimeImmutable $now): array
+    {
+        /** @var list<Booking> $bookings */
+        $bookings = $this->passengerQuery($passenger, $now)
+            ->andWhere(self::UPCOMING)
+            ->orderBy('f.departureAt', 'ASC')
+            ->addOrderBy('b.id', 'ASC')
+            ->getQuery()
+            ->getResult();
+
+        return $bookings;
+    }
+
+    /**
+     * US-21 : historique du passager, tout ce qui n'est pas à venir : annulées (même avant la date), terminées,
+     * ou confirmées dont la descente est passée. De la montée la plus récente à la plus ancienne.
+     *
+     * @return list<Booking>
+     */
+    public function findHistoryForPassenger(User $passenger, \DateTimeImmutable $now, int $page = 1, int $perPage = 10): array
+    {
+        /** @var list<Booking> $bookings */
+        $bookings = $this->passengerQuery($passenger, $now)
+            ->andWhere(\sprintf('NOT (%s)', self::UPCOMING))
+            ->orderBy('f.departureAt', 'DESC')
+            ->addOrderBy('b.id', 'DESC')
+            ->setFirstResult(max(0, $page - 1) * $perPage)
+            ->setMaxResults($perPage)
+            ->getQuery()
+            ->getResult();
+
+        return $bookings;
+    }
+
+    public function countHistoryForPassenger(User $passenger, \DateTimeImmutable $now): int
+    {
+        return (int) $this->passengerQuery($passenger, $now)
+            ->select('COUNT(b.id)')
+            ->andWhere(\sprintf('NOT (%s)', self::UPCOMING))
+            ->getQuery()
+            ->getSingleScalarResult();
+    }
+
+    /** Même définition de « à venir » pour les deux onglets : chaque réservation est dans exactement un. */
+    private const UPCOMING = 'b.status = :confirmed AND t.status = :published AND a.arrivalAt > :now';
+
+    /** Trajet, étapes, villes et conducteur chargés en une requête : la liste n'en déclenche pas d'autres. */
+    private function passengerQuery(User $passenger, \DateTimeImmutable $now): QueryBuilder
+    {
+        return $this->createQueryBuilder('b')
+            ->addSelect('t', 'f', 'a', 'fc', 'ac', 'd')
+            ->join('b.trip', 't')
+            ->join('t.driver', 'd')
+            ->join('b.fromStop', 'f')
+            ->join('f.city', 'fc')
+            ->join('b.toStop', 'a')
+            ->join('a.city', 'ac')
+            ->where('b.passenger = :passenger')
+            ->setParameter('passenger', $passenger)
+            ->setParameter('confirmed', BookingStatus::Confirmed)
+            ->setParameter('published', TripStatus::Published)
+            ->setParameter('now', $now->setTimezone(new \DateTimeZone('UTC')));
     }
 }
