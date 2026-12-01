@@ -103,6 +103,52 @@ class Trip
         return $stop;
     }
 
+    /**
+     * US-11 : vide l'itinéraire avant de le reconstruire avec addStop(). Seulement sans réservation.
+     * Les étapes et tronçons retirés sont supprimés en base (orphanRemoval).
+     */
+    public function replaceItinerary(Vehicle $vehicle, int $totalSeats): void
+    {
+        \assert(!$this->hasBookings(), 'Un trajet réservé garde ses étapes.');
+        $this->vehicle = $vehicle;
+        $this->totalSeats = $totalSeats;
+        $this->segments->clear();
+        $this->stops->clear();
+    }
+
+    /**
+     * US-11 : décale les étapes, dans l'ordre des positions. Les horaires annoncés ne changent pas.
+     *
+     * @param list<\DateTimeImmutable> $times
+     */
+    public function reschedule(array $times): void
+    {
+        $stops = $this->getStops();
+        \assert(\count($times) === \count($stops));
+        foreach ($stops as $i => $stop) {
+            $stop->reschedule($times[$i]);
+        }
+        $this->departureAt = $this->getOrigin()->getDepartureAt();
+    }
+
+    /** « Réservé » : au moins une place vendue sur un tronçon. */
+    public function hasBookings(): bool
+    {
+        foreach ($this->segments as $segment) {
+            if ($segment->getSeatsBooked() > 0) {
+                return true;
+            }
+        }
+
+        return false;
+    }
+
+    /** US-11 : publié et pas encore parti. */
+    public function isEditableAt(\DateTimeImmutable $now): bool
+    {
+        return TripStatus::Published === $this->status && $this->departureAt > $now;
+    }
+
     public function getId(): ?int
     {
         return $this->id;

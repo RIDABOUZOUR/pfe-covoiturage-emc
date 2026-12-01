@@ -40,12 +40,29 @@ class TripStop
     #[ORM\Column]
     private \DateTimeImmutable $departureAt;
 
+    /**
+     * US-11 : horaire annoncé, référence de la limite de 30 minutes une fois le trajet réservé.
+     * Il suit les modifications tant qu'il n'y a pas de réservation (l'itinéraire est alors reconstruit),
+     * puis reste figé : reschedule() ne le touche pas.
+     */
+    #[ORM\Column]
+    private \DateTimeImmutable $plannedAt;
+
     public function __construct(Trip $trip, City $city, int $position, \DateTimeImmutable $at)
     {
         $at = $at->setTimezone(new \DateTimeZone('UTC'));
         $this->trip = $trip;
         $this->city = $city;
         $this->position = $position;
+        $this->arrivalAt = $at;
+        $this->departureAt = $at;
+        $this->plannedAt = $at;
+    }
+
+    /** US-11 : décale l'étape sans changer l'horaire annoncé. */
+    public function reschedule(\DateTimeImmutable $at): void
+    {
+        $at = $at->setTimezone(new \DateTimeZone('UTC'));
         $this->arrivalAt = $at;
         $this->departureAt = $at;
     }
@@ -78,5 +95,10 @@ class TripStop
     public function getDepartureAt(): \DateTimeImmutable
     {
         return $this->departureAt;
+    }
+
+    public function getPlannedAt(): \DateTimeImmutable
+    {
+        return $this->plannedAt;
     }
 }
