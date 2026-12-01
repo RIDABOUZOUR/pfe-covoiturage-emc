@@ -3,7 +3,10 @@
 namespace App\Entity;
 
 use App\Domain\Booking\BookingStatus;
+use App\Domain\Payment\PaymentType;
 use App\Repository\BookingRepository;
+use Doctrine\Common\Collections\ArrayCollection;
+use Doctrine\Common\Collections\Collection;
 use Doctrine\DBAL\Types\Types;
 use Doctrine\ORM\Mapping as ORM;
 
@@ -74,6 +77,11 @@ class Booking
     #[ORM\Column(nullable: true)]
     private ?int $refundCents = null;
 
+    /** @var Collection<int, Payment> US-17 : débit, puis remboursement éventuel. */
+    #[ORM\OneToMany(targetEntity: Payment::class, mappedBy: 'booking', cascade: ['persist'])]
+    #[ORM\OrderBy(['id' => 'ASC'])]
+    private Collection $payments;
+
     public function __construct(
         string $reference,
         Trip $trip,
@@ -96,6 +104,42 @@ class Booking
         $this->totalPriceCents = $totalPriceCents;
         $this->idempotencyKey = $idempotencyKey;
         $this->createdAt = $createdAt;
+        $this->payments = new ArrayCollection();
+    }
+
+    /** Appelé par Payment::charge() et Payment::refund(). */
+    public function addPayment(Payment $payment): void
+    {
+        $this->payments->add($payment);
+    }
+
+    /** @return list<Payment> */
+    public function getPayments(): array
+    {
+        return array_values($this->payments->toArray());
+    }
+
+    /** US-17 : le débit fait à la réservation. */
+    public function getCharge(): ?Payment
+    {
+        foreach ($this->payments as $payment) {
+            if (PaymentType::Charge === $payment->getType()) {
+                return $payment;
+            }
+        }
+
+        return null;
+    }
+
+    public function getRefund(): ?Payment
+    {
+        foreach ($this->payments as $payment) {
+            if (PaymentType::Refund === $payment->getType()) {
+                return $payment;
+            }
+        }
+
+        return null;
     }
 
     /** Annulation : le statut passe par le workflow « booking », ceci n'enregistre que la date et le remboursement. */
