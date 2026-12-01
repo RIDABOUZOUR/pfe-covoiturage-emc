@@ -8,6 +8,13 @@ framework:
                     User-Agent: '%env(NOMINATIM_USER_AGENT)%'
                     Accept: 'application/json'
                 timeout: 5
+            # US-28 : OSRM (itinéraires routiers), même identification que pour Nominatim.
+            osrm.client:
+                base_uri: '%env(OSRM_URL)%'
+                headers:
+                    User-Agent: '%env(NOMINATIM_USER_AGENT)%'
+                    Accept: 'application/json'
+                timeout: 5
 
 when@test:
     framework:

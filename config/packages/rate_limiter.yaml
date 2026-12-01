@@ -1,7 +1,20 @@
-# US-27 : conditions d'utilisation de Nominatim, au plus une demande par seconde pour toute l'application.
+# Services OpenStreetMap : au plus une demande par seconde pour toute l'application.
 framework:
     rate_limiter:
         nominatim:
             policy: fixed_window
             limit: 1
             interval: '1 second'
+        # US-28 : serveur OSRM public, utilisé avec mesure.
+        osrm:
+            policy: fixed_window
+            limit: 1
+            interval: '1 second'
+
+when@test:
+    framework:
+        rate_limiter:
+            # Les tests ne parlent jamais à OSRM (NoInternetResponseFactory) : publier un trajet ne doit pas attendre.
+            # CachedRouterTest vérifie la limite avec son propre limiteur.
+            osrm:
+                policy: no_limit
