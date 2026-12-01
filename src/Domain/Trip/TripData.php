@@ -2,6 +2,7 @@
 
 namespace App\Domain\Trip;
 
+use App\Entity\Trip;
 use App\Entity\Vehicle;
 use Symfony\Component\Validator\Constraints as Assert;
 
@@ -40,6 +41,22 @@ final class TripData
     {
         $data = new self();
         $data->stops = [new StopData(), new StopData()];
+
+        return $data;
+    }
+
+    /**
+     * US-11 : formulaire de modification pré-rempli avec le trajet tel qu'il est.
+     */
+    public static function fromTrip(Trip $trip): self
+    {
+        $data = new self();
+        $data->vehicle = $trip->getVehicle();
+        $data->seats = $trip->getTotalSeats();
+        $segments = $trip->getSegments();
+        foreach ($trip->getStops() as $i => $stop) {
+            $data->stops[] = StopData::of($stop->getCity(), $stop->getDepartureAt(), 0 === $i ? null : $segments[$i - 1]->getPriceCents());
+        }
 
         return $data;
     }
