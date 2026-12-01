@@ -31,4 +31,5 @@
 
 ###> éditeur ###
 /.vscode/
+/.claude/settings.local.json
 ###< éditeur ###
