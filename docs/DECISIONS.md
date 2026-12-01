@@ -223,3 +223,37 @@ Les plus récentes en bas.
 
 ### Validation partagée entre le site et le back-office
 - **Décision** : l'unicité de l'email et de l'immatriculation est vérifiée sur la valeur normalisée, par les contraintes `UniqueEmail` et `UniquePlate`, sans signaler une entité comme son propre doublon. Les services `CorrectUser` et `CorrectVehicle` normalisent avant l'enregistrement, comme `RegisterUser` et `RegisterVehicle`.
+
+## 2026-12-01 : enregistrer ses véhicules (US-07)
+
+### Garde-fou `VehicleUsage` en attendant les trajets
+- **Problème** : la règle « un véhicule prévu pour un trajet à venir ne peut pas être supprimé » dépend des trajets, qui n'arrivent qu'en US-08.
+- **Décision** : les services consultent le port `App\Domain\Fleet\VehicleUsage` :
+  - `hasUpcomingTrip()` protège la suppression ;
+  - `maxSeatsOfferedOnUpcomingTrips()` protège la réduction des places.
+- **Aujourd'hui** : `NoTripsYet` répond « aucun trajet ». Les règles sont testées avec un garde-fou simulé (`StubVehicleUsage`).
+- **US-08 doit** :
+  - fournir l'implémentation qui interroge les trajets dont le départ n'est pas passé, et supprimer `NoTripsYet` ;
+  - ajouter les tests des deux règles avec de vrais trajets.
+
+### Véhicule qui n'a que des trajets passés : archivé (à coder en US-08)
+- **Décision** : demander sa suppression l'archive au lieu de l'effacer. Il disparaît de « Mes véhicules » et des choix de publication, mais reste lié aux anciens trajets et réservations.
+- **Pourquoi** : l'historique des trajets, des réservations et des avis doit rester complet.
+- **Aujourd'hui** : sans trajets, la suppression efface le véhicule.
+
+### Pas de réduction des places sous une offre à venir
+- **Décision** : un véhicule ne peut pas passer sous le plus grand nombre de places proposées sur l'un de ses trajets à venir. Les autres champs restent modifiables.
+- **Pourquoi** : sinon, un trajet publié proposerait plus de places que son véhicule n'en a (règle de publication d'US-08).
+
+### L'administrateur suit les mêmes règles
+- **Décision** : le back-office supprime un véhicule via `DeleteVehicle` et le corrige via `CorrectVehicle`, avec les mêmes refus que pour le propriétaire.
+- La suppression groupée reste désactivée, car chaque véhicule doit passer la règle.
+- **Remplace** la décision d'US-06 « pas de suppression de véhicule pour l'instant ».
+
+### Parcours du conducteur
+- **Après création** : on revient à « Mes véhicules », et non plus à l'accueil.
+- **Menu** : le lien conducteur du menu devient « Mes véhicules ».
+- **Suppression** :
+  - en POST, avec un jeton CSRF propre à chaque véhicule et une confirmation ;
+  - supprimer son dernier véhicule redonne le statut de simple passager, que le voter `IS_DRIVER` déduit des véhicules ; un message le signale.
+- **Formulaire de modification** : il travaille sur une copie (`VehicleData::fromVehicle`). Une saisie invalide ne touche donc jamais l'entité.
