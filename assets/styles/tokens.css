@@ -1,0 +1,86 @@
+/*
+ * Jetons de design : la seule source des couleurs, de la typographie, des espacements, des rayons et des ombres.
+ * Les autres feuilles n'utilisent que ces variables.
+ */
+
+@font-face {
+    font-family: 'Atkinson Hyperlegible Next';
+    src: url('../fonts/atkinson-hyperlegible-next-latin-400.woff2') format('woff2');
+    font-weight: 400;
+    font-style: normal;
+    font-display: swap;
+}
+
+@font-face {
+    font-family: 'Atkinson Hyperlegible Next';
+    src: url('../fonts/atkinson-hyperlegible-next-latin-600.woff2') format('woff2');
+    font-weight: 600;
+    font-style: normal;
+    font-display: swap;
+}
+
+@font-face {
+    font-family: 'Atkinson Hyperlegible Next';
+    src: url('../fonts/atkinson-hyperlegible-next-latin-700.woff2') format('woff2');
+    font-weight: 700;
+    font-style: normal;
+    font-display: swap;
+}
+
+:root {
+    /* Couleurs. « route » porte l'action, « safran » ne sert qu'aux points d'étape et aux marquages. */
+    --color-paper: #f6f7f5;
+    --color-surface: #ffffff;
+    --color-ink: #1e2a32;
+    --color-ink-soft: #3d4a52;
+    --color-muted: #5b6870;
+    --color-line: #d9e0de;
+    --color-line-strong: #b9c4c1;
+    --color-route: #0e5e63;
+    --color-route-hover: #0a4a4e;
+    --color-route-tint: #e3efee;
+    --color-saffron: #f2b33d;
+    --color-saffron-tint: #fdf3df;
+    --color-success: #1f7a4d;
+    --color-success-tint: #e4f3ea;
+    --color-danger: #b42318;
+    --color-danger-tint: #fbe9e7;
+    --color-warning-ink: #7a4b00;
+    --color-focus: #0e5e63;
+
+    /* Typographie : une famille, des graisses contrastées, une échelle de rapport 1,25. */
+    --font-sans: 'Atkinson Hyperlegible Next', system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+    --text-xs: 0.8125rem;
+    --text-sm: 0.875rem;
+    --text-base: 1rem;
+    --text-lg: 1.25rem;
+    --text-xl: 1.5625rem;
+    --text-2xl: 1.953rem;
+    --text-3xl: 2.441rem;
+    --leading-tight: 1.2;
+    --leading-normal: 1.55;
+
+    /* Espacements sur une base de 4 px. */
+    --space-1: 0.25rem;
+    --space-2: 0.5rem;
+    --space-3: 0.75rem;
+    --space-4: 1rem;
+    --space-5: 1.5rem;
+    --space-6: 2rem;
+    --space-7: 3rem;
+    --space-8: 4rem;
+
+    /* Rayons selon la hiérarchie : petits pour les contrôles, plus grands pour les panneaux. */
+    --radius-sm: 6px;
+    --radius-md: 10px;
+    --radius-pill: 999px;
+
+    --shadow-raised: 0 1px 2px rgb(30 42 50 / 6%), 0 4px 12px rgb(30 42 50 / 6%);
+    --shadow-overlay: 0 12px 40px rgb(30 42 50 / 22%);
+
+    --container: 72rem;
+    --container-narrow: 34rem;
+    --header-height: 4rem;
+
+    --transition-fast: 120ms ease-out;
+}

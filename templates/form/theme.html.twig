@@ -1,0 +1,30 @@
+{#
+    Thème de formulaire de l'application, déclaré une seule fois dans config/packages/twig.yaml.
+    Il reprend form_div_layout et n'ajoute que des classes : la structure, les identifiants des erreurs
+    et les attributs ARIA de Symfony restent inchangés. EasyAdmin garde son propre thème (« only »).
+#}
+{% use 'form_div_layout.html.twig' %}
+
+{%- block form_row_render -%}
+    {%- set row_attr = row_attr|merge({class: (row_attr.class|default('') ~ ' field' ~ (errors|length > 0 ? ' field--invalid' : ''))|trim}) -%}
+    <div{% with {attr: row_attr} %}{{ block('attributes') }}{% endwith %}>
+        {{- form_label(form) -}}
+        {{- form_errors(form) -}}
+        {{- form_widget(form, widget_attr) -}}
+        {{- form_help(form) -}}
+    </div>
+{%- endblock form_row_render -%}
+
+{%- block form_errors -%}
+    {%- if errors|length > 0 -%}
+    <ul class="field-errors{{ form is rootform or compound ? ' form-errors' : '' }}">
+        {%- for error in errors -%}
+            <li id="{{ id ~ '_error' ~ loop.index }}">{{ error.message }}</li>
+        {%- endfor -%}
+    </ul>
+    {%- endif -%}
+{%- endblock form_errors -%}
+
+{%- block money_widget -%}
+    <div class="input-affix">{{ money_pattern|form_encode_currency(block('form_widget_simple')) }}</div>
+{%- endblock money_widget -%}

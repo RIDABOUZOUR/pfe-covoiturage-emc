@@ -1,0 +1,145 @@
+/* Base : remise à zéro légère, typographie, liens, focus, tableaux. */
+
+*,
+*::before,
+*::after {
+    box-sizing: border-box;
+}
+
+html {
+    -webkit-text-size-adjust: 100%;
+}
+
+body {
+    margin: 0;
+    min-height: 100vh;
+    display: flex;
+    flex-direction: column;
+    background: var(--color-paper);
+    color: var(--color-ink);
+    font-family: var(--font-sans);
+    font-size: var(--text-base);
+    line-height: var(--leading-normal);
+    -webkit-font-smoothing: antialiased;
+}
+
+h1,
+h2,
+h3 {
+    margin: 0 0 var(--space-3);
+    line-height: var(--leading-tight);
+    font-weight: 700;
+    letter-spacing: -0.01em;
+    text-wrap: balance;
+}
+
+h1 {
+    font-size: var(--text-2xl);
+}
+
+h2 {
+    font-size: var(--text-lg);
+}
+
+h3 {
+    font-size: var(--text-base);
+}
+
+p {
+    margin: 0 0 var(--space-4);
+    max-width: 70ch;
+}
+
+/* L'attribut hidden l'emporte toujours sur un display posé par une classe (.btn, .field…). */
+[hidden] {
+    display: none !important;
+}
+
+a {
+    color: var(--color-route);
+    text-decoration-thickness: 1px;
+    text-underline-offset: 0.18em;
+}
+
+a:hover {
+    color: var(--color-route-hover);
+    text-decoration-thickness: 2px;
+}
+
+:focus-visible {
+    outline: 3px solid var(--color-focus);
+    outline-offset: 2px;
+    border-radius: var(--radius-sm);
+}
+
+small {
+    font-size: var(--text-sm);
+}
+
+time,
+.tabular {
+    font-variant-numeric: tabular-nums;
+}
+
+.visually-hidden {
+    position: absolute !important;
+    width: 1px;
+    height: 1px;
+    padding: 0;
+    margin: -1px;
+    overflow: hidden;
+    clip: rect(0, 0, 0, 0);
+    white-space: nowrap;
+    border: 0;
+}
+
+.muted {
+    color: var(--color-muted);
+}
+
+/* Tableaux : en-têtes discrets, lignes séparées, défilement horizontal sur petit écran via .table-scroll. */
+.table-scroll {
+    overflow-x: auto;
+    border: 1px solid var(--color-line);
+    border-radius: var(--radius-md);
+    background: var(--color-surface);
+}
+
+table {
+    width: 100%;
+    border-collapse: collapse;
+    font-variant-numeric: tabular-nums;
+}
+
+th,
+td {
+    padding: var(--space-3) var(--space-4);
+    text-align: left;
+    vertical-align: middle;
+    border-bottom: 1px solid var(--color-line);
+}
+
+thead th {
+    font-size: var(--text-sm);
+    font-weight: 600;
+    color: var(--color-muted);
+    background: var(--color-paper);
+    white-space: nowrap;
+}
+
+tbody tr:last-child > * {
+    border-bottom: 0;
+}
+
+tbody th {
+    font-weight: 600;
+}
+
+@media (prefers-reduced-motion: reduce) {
+    *,
+    *::before,
+    *::after {
+        animation-duration: 0.01ms !important;
+        transition-duration: 0.01ms !important;
+    }
+}

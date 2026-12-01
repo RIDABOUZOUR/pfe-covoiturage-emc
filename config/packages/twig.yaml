@@ -1,5 +1,6 @@
 twig:
     file_name_pattern: '*.twig'
+    form_themes: ['form/theme.html.twig']
     # Dates enregistrées en UTC, affichées à l'heure marocaine.
     date:
         timezone: Africa/Casablanca
