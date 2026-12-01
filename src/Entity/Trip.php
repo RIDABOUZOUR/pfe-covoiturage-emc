@@ -196,6 +196,12 @@ class Trip
         return $stop;
     }
 
+    /** Par exemple « Agadir → Essaouira → Casablanca ». */
+    public function getItinerary(): string
+    {
+        return implode(' → ', array_map(static fn (TripStop $stop): string => $stop->getCity()->getName(), $this->getStops()));
+    }
+
     /** Prix par place du trajet complet : somme des tronçons. */
     public function getFullPriceCents(): int
     {

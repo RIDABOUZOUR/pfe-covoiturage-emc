@@ -2,10 +2,14 @@
 
 namespace App\Domain\Trip;
 
+use Symfony\Contracts\Translation\TranslatableInterface;
+use Symfony\Contracts\Translation\TranslatorInterface;
+
 /**
  * Cycle de vie d'un trajet, piloté par le workflow « trip » (config/packages/workflow.yaml).
+ * TranslatableInterface : EasyAdmin affiche le libellé français.
  */
-enum TripStatus: string
+enum TripStatus: string implements TranslatableInterface
 {
     case Published = 'published';
     case Cancelled = 'cancelled';
@@ -18,5 +22,10 @@ enum TripStatus: string
             self::Cancelled => 'Annulé',
             self::Completed => 'Terminé',
         };
+    }
+
+    public function trans(TranslatorInterface $translator, ?string $locale = null): string
+    {
+        return $this->label();
     }
 }

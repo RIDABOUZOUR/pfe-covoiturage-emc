@@ -1,0 +1,25 @@
+{# Occupation de chaque tronçon d'un trajet, en lecture seule (US-06, US-08). #}
+<table class="table table-sm datagrid">
+    <thead>
+        <tr>
+            <th scope="col">Tronçon</th>
+            <th scope="col">Horaires</th>
+            <th scope="col">Prix par place</th>
+            <th scope="col">Places offertes</th>
+            <th scope="col">Places réservées</th>
+            <th scope="col">Places libres</th>
+        </tr>
+    </thead>
+    <tbody>
+        {% for segment in entity.instance.segments %}
+            <tr>
+                <td>{{ segment.fromStop.city.name }} → {{ segment.toStop.city.name }}</td>
+                <td>{{ segment.fromStop.departureAt|date('H:i') }} → {{ segment.toStop.arrivalAt|date('H:i') }}</td>
+                <td>{{ (segment.priceCents / 100)|format_currency('MAD', locale: 'fr_MA') }}</td>
+                <td>{{ segment.capacity }}</td>
+                <td>{{ segment.seatsBooked }}</td>
+                <td>{{ segment.freeSeats }}</td>
+            </tr>
+        {% endfor %}
+    </tbody>
+</table>
