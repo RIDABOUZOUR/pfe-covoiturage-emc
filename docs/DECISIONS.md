@@ -257,3 +257,71 @@ Les plus récentes en bas.
   - en POST, avec un jeton CSRF propre à chaque véhicule et une confirmation ;
   - supprimer son dernier véhicule redonne le statut de simple passager, que le voter `IS_DRIVER` déduit des véhicules ; un message le signale.
 - **Formulaire de modification** : il travaille sur une copie (`VehicleData::fromVehicle`). Une saisie invalide ne touche donc jamais l'entité.
+
+## 2026-12-01 : publier un trajet avec étapes (US-08)
+
+### Modèle : étapes, tronçons et copie de l'heure de départ
+- **Décision** : un trajet a des étapes `trip_stop` (positions 0..n) et un tronçon `trip_segment` entre deux étapes consécutives, avec ces colonnes :
+  - `price_cents` : le prix ;
+  - `capacity` : les places offertes, égales aux places proposées ;
+  - `seats_booked` : les places réservées, 0 au départ.
+- **Copie de l'heure de départ** : `trip.departure_at` reprend l'horaire de la première étape, pour trier et filtrer les trajets à venir sans jointure.
+- **Garanties de la base** :
+  - une ville une seule fois par trajet (unique `trip_id, city_id`) ;
+  - une position unique par trajet ;
+  - `0 <= seats_booked <= capacity` ;
+  - `price_cents > 0` ;
+  - de 1 à 8 places ;
+  - une ville utilisée ne peut pas être supprimée (clé étrangère RESTRICT, ce qui ferme le point en attente d'US-05).
+- **Niveau 4** : les colonnes distance, durée et tracé restent vides en attendant OSRM.
+
+### Un horaire par étape
+- **Décision** : le conducteur saisit une seule heure par étape : le départ, le passage, puis l'arrivée. `arrival_at` et `departure_at` reçoivent la même valeur.
+- **Pourquoi** : le formulaire reste court. Les deux colonnes sont gardées pour permettre plus tard une pause à une étape.
+- **Ordre** : les horaires doivent être *strictement* croissants. Deux étapes à la même minute sont refusées.
+
+### Prix par tronçon saisi dès la publication
+- **Décision** : chaque étape après le départ porte le prix par place du tronçon qui y mène. Il est saisi en DH avec deux décimales et enregistré en centimes.
+- **Pourquoi** : un trajet publié sans prix ne pourrait pas être réservé.
+- **US-09** ajoutera le prix d'une portion, c'est-à-dire la somme de ses tronçons.
+
+### Règles de publication
+- **Où** : dans la contrainte `ValidTripPlan`, qui sert à deux endroits :
+  - le formulaire, pour afficher les erreurs sur la bonne étape ;
+  - `PublishTrip`, qui revalide et lève `InvalidTripPlan`, pour que la règle tienne même sans passer par le formulaire.
+- **Départ dans le futur** : la comparaison utilise `ClockInterface`. Aucun délai minimum n'est imposé.
+- **Nombre d'étapes** : de 2 à 8. Le maximum est une hypothèse, pour garder un trajet lisible et une recherche rapide.
+- **Véhicule** : il doit appartenir au conducteur et ne pas être archivé. Sinon, la publication est refusée avec `VehicleNotAvailable`.
+- **Fuseau horaire** : les horaires sont saisis à l'heure du Maroc et enregistrés en UTC. Twig affiche toutes les dates à l'heure de `Africa/Casablanca`.
+
+### « Apparaît dans les recherches » avant US-13
+- **Décision** : le trajet est publié dès sa création, sans brouillon. `TripRepository::findUpcomingPublished()` liste les trajets publiés dont le départ n'est pas passé, et l'accueil affiche les 10 prochains.
+- **US-13** reprendra cette requête et y ajoutera les filtres de recherche.
+
+### Cycle de vie avec symfony/workflow
+- **Décision** : une machine à états `trip` avec trois statuts (publié, annulé, terminé), conformément au diagramme 05. Le statut est l'enum `TripStatus`, que le marquage par méthode de Symfony 7.4 gère directement.
+- **Transitions** : `cancel` sert à US-12 et `complete` à la clôture automatique.
+
+### Garde-fou des véhicules et archivage (suite d'US-07)
+- **Décision** : `TripsUsingVehicle` remplace `NoTripsYet`.
+- **Trajet « à venir »** : un trajet publié dont l'arrivée n'est pas encore passée. Un trajet en cours bloque donc aussi la suppression du véhicule et la réduction de ses places.
+- **Archivage** : un véhicule qui n'a que des trajets passés ou annulés est archivé (`archived_at`). Il disparaît alors :
+  - de « Mes véhicules » ;
+  - des choix de publication ;
+  - du calcul du statut de conducteur.
+
+  Il n'est plus modifiable depuis le site. Le back-office affiche sa date d'archivage.
+- **Limite connue** : un véhicule archivé garde son immatriculation, qui reste unique. Un véhicule revendu ne peut donc pas être réenregistré par un autre conducteur. Ce cas est jugé rare ; à revoir si besoin.
+
+### Back-office des trajets en consultation seule
+- **Décision** : l'écran des trajets permet de lister, rechercher par conducteur ou immatriculation, filtrer par statut, départ ou conducteur, et ouvrir une fiche qui montre l'occupation de chaque tronçon.
+- **Désactivé** : la création, la modification et la suppression.
+- **Pourquoi** : les places ne se modifient jamais à la main (décision d'US-06). La modification d'un trajet suivra les règles d'US-11, et l'annulation celles d'US-12.
+
+### Données de démonstration
+- **Décision** : `app:demo:load` ajoute :
+  - 3 conducteurs, avec des adresses `@example.test` (domaine réservé), des numéros fictifs et le mot de passe commun `demo-covoiturage`, affiché par la commande ;
+  - leur véhicule ;
+  - 6 trajets datés à partir du jour du chargement.
+- **Création** : tout passe par les services du domaine (inscription, véhicule, publication). La commande est relançable : un conducteur qui a déjà des trajets n'en reçoit pas de nouveaux.
+- **Pas un secret** : ce mot de passe ne protège que des comptes fictifs, sur une base locale ou de soutenance.
