@@ -1,15 +1,21 @@
 # Services OpenStreetMap : au plus une demande par seconde pour toute l'application.
+#
+# Fenêtre de 2 secondes pour 1 demande, et non de 1 seconde : l'état du limiteur est dans le cache fichiers,
+# dont l'expiration est à la seconde près (time() + durée). Une fenêtre d'une seconde ouverte à 57,8 s expirait
+# dès 58,0 s, et deux demandes pouvaient partir à 0,2 s d'écart. Avec 2 secondes, l'écart est toujours d'au moins
+# une seconde (docs/DECISIONS.md).
 framework:
     rate_limiter:
+        # US-27 : Nominatim.
         nominatim:
             policy: fixed_window
             limit: 1
-            interval: '1 second'
+            interval: '2 seconds'
         # US-28 : serveur OSRM public, utilisé avec mesure.
         osrm:
             policy: fixed_window
             limit: 1
-            interval: '1 second'
+            interval: '2 seconds'
 
 when@test:
     framework:

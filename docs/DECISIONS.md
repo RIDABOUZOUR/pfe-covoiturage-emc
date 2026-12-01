@@ -682,7 +682,7 @@ Les plus récentes en bas.
 
 ### Respect des conditions de Nominatim
 - **Identification** : l'en-tête `User-Agent` vient de la variable `NOMINATIM_USER_AGENT`, par défaut « CovoiturageRegional/1.0 (projet PFE) ». Aucune adresse email ni donnée personnelle n'est dans le dépôt ; un déploiement réel y mettra son propre contact dans `.env.local`.
-- **Une demande par seconde** : limiteur `nominatim` (fenêtre fixe d'une seconde), dont l'état est dans le cache de l'application, donc partagé entre les processus PHP. Une demande en trop **attend** son tour plutôt que d'être refusée : l'attente dure une seconde au plus.
+- **Une demande par seconde au plus** : limiteur `nominatim`, dont l'état est dans le cache de l'application, donc partagé entre les processus PHP. Une demande en trop **attend** son tour plutôt que d'être refusée. La fenêtre fait 2 secondes pour une demande (voir « Fenêtre des limiteurs » ci-dessous) : l'attente dure deux secondes au plus.
 - **Recherche limitée au Maroc** : `countrycodes=ma`, un seul résultat, en français. Un point hors des bornes de `City` est traité comme introuvable.
 
 ### Cache
@@ -708,7 +708,7 @@ Les plus récentes en bas.
 - **Cache par tronçon** : une demande par paire de villes consécutives, conservée sans limite de durée dans `route_cache` (diagramme 04). Agadir → Essaouira sert à tous les trajets qui y passent. Le sens compte : Essaouira → Agadir est un autre tronçon.
 - **Clé** : l'empreinte SHA-256 des coordonnées des deux villes, à 6 décimales. Si l'administrateur déplace une ville, la clé change, et l'ancien itinéraire n'est plus utilisé.
 - **« Pas d'itinéraire » conservé**, pannes non conservées, comme pour Nominatim (US-27).
-- **Une demande par seconde** : limiteur `osrm`, partagé entre les processus, avec attente. Un trajet de 8 étapes jamais vu fait donc attendre jusqu'à 7 secondes ; les suivants passent par le cache.
+- **Une demande par seconde au plus** : limiteur `osrm`, partagé entre les processus, avec attente, dans une fenêtre de 2 secondes (ci-dessous). Un trajet de 8 étapes jamais vu fait donc attendre jusqu'à 14 secondes ; les suivants passent par le cache.
 - **Identification** : le client OSRM réutilise `NOMINATIM_USER_AGENT`. Une seule variable identifie l'application auprès des services OpenStreetMap.
 - **Écriture du cache en SQL direct** (`INSERT … ON DUPLICATE KEY UPDATE`) plutôt que par l'EntityManager : un `flush()` enregistrerait aussi le trajet en cours de publication, et une violation de clé unique fermerait l'EntityManager.
 
@@ -719,3 +719,10 @@ Les plus récentes en bas.
 - **Modification** : un itinéraire reconstruit est recalculé. S'il ne peut pas l'être, l'ancienne distance est effacée plutôt que de rester fausse. Un simple décalage d'horaire ne recalcule rien.
 - **Affichage** : « 461 km par la route, environ 5 h 10 de conduite » sur la fiche du trajet, la distance dans l'espace conducteur, et la distance de chaque tronçon. Rien quand elle est inconnue.
 - **Hypothèse** : les trajets de démonstration ne sont pas recalculés, pour ne pas envoyer une rafale de demandes au serveur public. Ils restent sans distance jusqu'à US-30.
+
+### Fenêtre des limiteurs : 2 secondes (correction, US-27 et US-28)
+- **Bug constaté** pendant la vérification manuelle d'US-28 : deux demandes à OSRM sont parties à 0,44 s d'écart, malgré la limite d'une par seconde.
+- **Cause** : l'état du limiteur est dans le cache fichiers, qui enregistre l'expiration à la seconde près (`time() + durée`). Une fenêtre d'une seconde ouverte à 57,8 s expirait dès 58,0 s. Un script l'a reproduit (écart minimal observé : 0,25 s). Le limiteur Nominatim d'US-27 avait le même défaut.
+- **Correction** : une demande par fenêtre de **2 secondes**, pour `nominatim` comme pour `osrm`. L'expiration tombe alors au moins une seconde après la demande, quel que soit l'instant : l'écart entre deux demandes est toujours d'au moins une seconde (vérifié par le même script : 2,16 s au minimum).
+- **Prix** : en rafale, une demande toutes les 2 secondes au lieu d'une par seconde. C'est plus strict que les conditions des services, donc conforme, et le cache rend les rafales rares.
+- **Écarté** : un stockage précis à la milliseconde (Redis), qui ajouterait un service à faire tourner pour ce seul besoin.
