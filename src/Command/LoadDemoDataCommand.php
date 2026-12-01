@@ -3,6 +3,7 @@
 namespace App\Command;
 
 use App\Demo\DemoLoader;
+use App\Demo\DemoTrips;
 use Symfony\Component\Console\Attribute\AsCommand;
 use Symfony\Component\Console\Command\Command;
 use Symfony\Component\Console\Style\SymfonyStyle;
@@ -17,8 +18,15 @@ final readonly class LoadDemoDataCommand
     public function __invoke(SymfonyStyle $io): int
     {
         $cities = $this->loader->loadCities();
+        $created = $this->loader->loadDriversAndTrips();
 
-        $io->success(\sprintf('Données de démonstration chargées : %d ville(s) créée(s).', $cities));
+        $io->success(\sprintf(
+            'Données de démonstration chargées : %d ville(s), %d conducteur(s) et %d trajet(s) créé(s).',
+            $cities,
+            $created['drivers'],
+            $created['trips'],
+        ));
+        $io->note(\sprintf('Comptes conducteurs : *@example.test, mot de passe « %s ».', DemoTrips::PASSWORD));
 
         return Command::SUCCESS;
     }
