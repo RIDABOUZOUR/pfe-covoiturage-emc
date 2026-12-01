@@ -225,6 +225,28 @@ class TripRepository extends ServiceEntityRepository
     }
 
     /**
+     * US-29 : trajets publiés dont l'itinéraire n'a pas été calculé (publiés pendant une panne, ou de démonstration).
+     *
+     * @return list<int>
+     */
+    public function findIdsWithoutRoute(int $limit): array
+    {
+        /** @var list<int> $ids */
+        $ids = array_map(intval(...), $this->createQueryBuilder('t')
+            ->select('t.id')
+            ->where('t.status = :published')
+            ->andWhere('t.distanceM IS NULL')
+            ->setParameter('published', TripStatus::Published)
+            ->orderBy('t.departureAt', 'ASC')
+            ->addOrderBy('t.id', 'ASC')
+            ->setMaxResults($limit)
+            ->getQuery()
+            ->getSingleColumnResult());
+
+        return $ids;
+    }
+
+    /**
      * US-23 : identifiants des trajets publiés dont toutes les étapes sont arrivées (arrivée <= maintenant),
      * à clore, du plus ancien départ au plus récent. Les trajets annulés ou déjà clos ne sont jamais repris.
      *

@@ -4,6 +4,7 @@ namespace App\Domain\Trip;
 
 use App\Domain\Routing\RouteLeg;
 use App\Domain\Routing\RoutePlanner;
+use App\Entity\City;
 use App\Entity\Trip;
 
 /**
@@ -34,6 +35,17 @@ final readonly class TripRouteCalculator
             }
             $cities[] = $stop->city;
         }
+
+        return $this->legsForCities($cities);
+    }
+
+    /**
+     * @param list<City> $cities
+     *
+     * @return list<RouteLeg>|null
+     */
+    public function legsForCities(array $cities): ?array
+    {
         if (\count($cities) < 2) {
             return null;
         }

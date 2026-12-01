@@ -1,0 +1,49 @@
+<?php
+
+namespace App\Command;
+
+use App\Domain\Trip\ComputeMissingRoutes;
+use Symfony\Component\Console\Attribute\AsCommand;
+use Symfony\Component\Console\Attribute\Option;
+use Symfony\Component\Console\Command\Command;
+use Symfony\Component\Console\Style\SymfonyStyle;
+
+/**
+ * US-29 : calcule à la main l'itinéraire des trajets publiés qui n'en ont pas (démonstration, panne d'OSRM).
+ * Jamais lancée automatiquement : chaque tronçon jamais vu est une demande au serveur OSRM public.
+ */
+#[AsCommand(name: 'app:trips:route', description: 'Calcule la distance, la durée et le tracé des trajets publiés qui n\'en ont pas')]
+final readonly class ComputeTripRoutesCommand
+{
+    public function __construct(private ComputeMissingRoutes $computeMissingRoutes)
+    {
+    }
+
+    public function __invoke(
+        SymfonyStyle $io,
+        #[Option(description: 'Affiche les trajets concernés sans rien calculer')] bool $dryRun = false,
+        #[Option(description: 'Nombre maximal de trajets traités')] int $limit = 100,
+    ): int {
+        $report = ($this->computeMissingRoutes)(max(1, $limit), $dryRun);
+        $count = \count($report->itineraries);
+        if (0 === $count) {
+            $io->success('Tous les trajets publiés ont déjà leur itinéraire.');
+
+            return Command::SUCCESS;
+        }
+
+        if ($dryRun) {
+            $io->listing(array_map(static fn (int $id, string $route): string => \sprintf('#%d %s', $id, $route), array_keys($report->itineraries), $report->itineraries));
+            $io->note(\sprintf('%d trajet(s) sans itinéraire. Rien n\'a été calculé (--dry-run).', $count));
+
+            return Command::SUCCESS;
+        }
+
+        foreach ($report->failed as $id) {
+            $io->warning(\sprintf('#%d %s : un tronçon n\'a pas pu être calculé, le trajet reste sans distance.', $id, $report->itineraries[$id]));
+        }
+        $io->success(\sprintf('%d trajet(s) : %d calculé(s), %d sans itinéraire, %d modifié(s) entre-temps.', $count, \count($report->computed), \count($report->failed), \count($report->skipped)));
+
+        return \count($report->failed) > 0 ? Command::FAILURE : Command::SUCCESS;
+    }
+}
