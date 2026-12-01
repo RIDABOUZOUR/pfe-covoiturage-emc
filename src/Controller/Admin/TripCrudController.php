@@ -23,6 +23,7 @@ use EasyCorp\Bundle\EasyAdminBundle\Filter\EntityFilter;
 
 /**
  * US-06 / US-08 : l'administrateur consulte les trajets, leurs étapes et l'occupation de chaque tronçon.
+ * US-09 : la fiche montre aussi le prix de chaque portion.
  *
  * Consultation seule : les places (capacity, seats_booked) ne sont jamais modifiables, la modification
  * d'un trajet suivra les règles d'US-11 et l'annulation celles d'US-12.
@@ -70,6 +71,9 @@ final class TripCrudController extends AbstractCrudController
         yield CollectionField::new('segments', 'Tronçons')
             ->onlyOnDetail()
             ->setTemplatePath('admin/trip/segments.html.twig');
+        yield CollectionField::new('stops', 'Prix par portion')
+            ->onlyOnDetail()
+            ->setTemplatePath('admin/trip/prices.html.twig');
         yield DateTimeField::new('createdAt', 'Publié le')
             ->setTimezone('Africa/Casablanca')
             ->setFormat('dd/MM/yyyy HH:mm')
