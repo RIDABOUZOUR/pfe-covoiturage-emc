@@ -54,16 +54,18 @@ final class PublishTripTest extends WebTestCase
             [$this->casablanca, '2026-12-02T15:30', '265,50'],
         ]);
 
-        self::assertResponseRedirects('/');
+        $trip = self::getContainer()->get(TripRepository::class)->findOneBy([]);
+        self::assertNotNull($trip);
+        self::assertResponseRedirects(\sprintf('/mes-trajets/%d', $trip->getId()));
         $this->client->followRedirect();
         self::assertSelectorTextSame('[role=status]', 'Trajet publié : il est visible par les passagers.');
+
+        $this->client->request('GET', '/');
         self::assertSelectorTextContains('.trips', 'Agadir → Casablanca');
         self::assertSelectorTextContains('.trips', 'via Essaouira');
         self::assertSelectorTextContains('.trips', 'mercredi 2 décembre à 08:00');
         self::assertSelectorTextContains('.trips', "390,50\u{00A0}DH");
 
-        $trip = self::getContainer()->get(TripRepository::class)->findOneBy([]);
-        self::assertNotNull($trip);
         self::assertSame(TripStatus::Published, $trip->getStatus());
         self::assertSame([12_500, 26_550], array_map(static fn ($s): int => $s->getPriceCents(), $trip->getSegments()));
     }

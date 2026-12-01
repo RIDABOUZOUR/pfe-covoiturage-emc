@@ -1,0 +1,24 @@
+{# Prix par place de chaque portion (US-09) : montée en ligne, descente en colonne. Variable attendue : trip. #}
+{% set stops = trip.stops %}
+<table class="table table-sm datagrid trip-prices">
+    <thead>
+        <tr>
+            <th scope="col">Montée \ Descente</th>
+            {% for to in stops|slice(1) %}
+                <th scope="col">{{ to.city.name }}</th>
+            {% endfor %}
+        </tr>
+    </thead>
+    <tbody>
+        {% for from in stops|slice(0, stops|length - 1) %}
+            <tr>
+                <th scope="row">{{ from.city.name }}</th>
+                {% for to in stops|slice(1) %}
+                    <td data-portion="{{ from.position }}-{{ to.position }}">
+                        {{ to.position > from.position ? trip_price(trip, from.position, to.position)|dh : '—' }}
+                    </td>
+                {% endfor %}
+            </tr>
+        {% endfor %}
+    </tbody>
+</table>

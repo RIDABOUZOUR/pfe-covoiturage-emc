@@ -1,0 +1,54 @@
+{% extends 'base.html.twig' %}
+
+{% block title %}{{ trip.itinerary }} · {{ parent() }}{% endblock %}
+
+{% block body %}
+    <p><a href="{{ path('app_driver_trips') }}">← Mes trajets</a></p>
+
+    <h1>{{ trip.itinerary }}</h1>
+    <p>
+        <span class="trip-state">{{ trip_state(trip) }}</span>
+        · le {{ trip.departureAt|format_datetime(pattern: 'EEEE d MMMM yyyy', locale: 'fr') }}
+        · {{ trip.vehicle }}
+        · {{ trip.totalSeats }} {{ trip.totalSeats > 1 ? 'places proposées' : 'place proposée' }}
+    </p>
+
+    <section aria-labelledby="segments">
+        <h2 id="segments">Tronçons et places restantes</h2>
+        <table class="trip-segments">
+            <thead>
+                <tr>
+                    <th scope="col">Tronçon</th>
+                    <th scope="col">Horaires</th>
+                    <th scope="col">Prix par place</th>
+                    <th scope="col">Places offertes</th>
+                    <th scope="col">Réservées</th>
+                    <th scope="col">Restantes</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for segment in trip.segments %}
+                    <tr data-segment="{{ segment.position }}">
+                        <th scope="row">{{ segment.fromStop.city.name }} → {{ segment.toStop.city.name }}</th>
+                        <td>{{ segment.fromStop.departureAt|date('H:i') }} → {{ segment.toStop.arrivalAt|date('H:i') }}</td>
+                        <td>{{ segment.priceCents|dh }}</td>
+                        <td>{{ segment.capacity }}</td>
+                        <td>{{ segment.seatsBooked }}</td>
+                        <td class="free-seats">{{ segment.freeSeats }}</td>
+                    </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </section>
+
+    <section aria-labelledby="prices">
+        <h2 id="prices">Prix par portion</h2>
+        {{ include('trip/_price_grid.html.twig') }}
+    </section>
+
+    <section aria-labelledby="passengers">
+        <h2 id="passengers">Passagers</h2>
+        {# US-15 : nom, portion, nombre de places et téléphone de chaque passager. #}
+        <p class="passengers-empty">Aucune réservation pour l'instant.</p>
+    </section>
+{% endblock %}

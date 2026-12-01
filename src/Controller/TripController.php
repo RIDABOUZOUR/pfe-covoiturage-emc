@@ -39,10 +39,10 @@ final class TripController extends AbstractController
 
         if ($form->isSubmitted() && $form->isValid()) {
             try {
-                $publishTrip($user, $data);
+                $trip = $publishTrip($user, $data);
                 $this->addFlash('success', 'Trajet publié : il est visible par les passagers.');
 
-                return $this->redirectToRoute('app_home');
+                return $this->redirectToRoute('app_driver_trip_show', ['id' => $trip->getId()]);
             } catch (VehicleNotAvailable $e) {
                 $form->get('vehicle')->addError(new FormError($e->getMessage()));
             } catch (InvalidTripPlan $e) {
