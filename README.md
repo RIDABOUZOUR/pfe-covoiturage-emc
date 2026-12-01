@@ -18,8 +18,9 @@ Un conducteur publie un trajet avec des étapes, par exemple Agadir → Essaouir
 | Trajets : publier avec étapes, prix par tronçon, espace conducteur, modifier, annuler | US-08 à US-12 |
 | Passagers : rechercher un trajet, consulter sa fiche et le prix d'une portion | US-13, US-14 |
 | Réservation : une portion, 1 à 4 places, sans survente ni doublon, passagers visibles par le conducteur | US-15, US-16, US-18, US-19, US-20 |
+| Paiement simulé par carte, remboursement à l'annulation du trajet | US-17 |
 
-Pas encore faits : le paiement simulé (US-17, la réservation est pour l'instant confirmée sans paiement), le suivi et l'annulation des réservations par le passager (US-21, US-22) et les emails aux passagers.
+Pas encore faits : le suivi et l'annulation des réservations par le passager (US-21, US-22) et les emails aux passagers.
 
 ## Stack
 
@@ -92,7 +93,7 @@ Ces adresses sont fictives (le domaine `example.test` est réservé) et les num�
 
 Pour essayer :
 1. Sur l'accueil, cherchez **Essaouira → Casablanca** à la date du premier trajet de Youssef, puis cliquez sur « Voir le trajet ». La portion coûte 265,00 DH par place.
-2. Connectez-vous comme Salma, choisissez la portion et le nombre de places, puis « Réserver » et « Confirmer la réservation ». La réservation reçoit une référence `CV-…`.
+2. Connectez-vous comme Salma, choisissez la portion et le nombre de places, puis « Réserver ». Payez avec la carte de test **4242 4242 4242 4242** (expiration future, CVC quelconque à 3 chiffres) : la réservation reçoit une référence `CV-…`. Une carte se terminant par **0002** (par exemple 4000 0000 0000 0002) est refusée, et rien n'est réservé.
 3. Connectez-vous comme Youssef, puis ouvrez **Mes trajets** pour publier, modifier ou annuler un trajet, et voir vos passagers.
 
 Les données de démonstration contiennent déjà trois réservations entre ces comptes.

@@ -512,7 +512,7 @@ Les plus récentes en bas.
 ## 2026-12-01 : réserver une portion (US-15, US-16, US-18, US-19)
 
 ### Confirmée sans paiement, en attendant US-17
-- **Hypothèse provisoire** : une réservation est confirmée dès son enregistrement. Il n'y a pas encore de paiement.
+- **Hypothèse provisoire, caduque depuis US-17** : une réservation était confirmée dès son enregistrement, sans paiement. Voir « payer la réservation (US-17) ».
 - **US-17** ajoutera le paiement simulé dans la même transaction que la réservation, comme le prévoit `docs/diagrams/07-sequence-reservation.drawio`. Un paiement refusé annulera alors la transaction : aucune réservation, aucune place consommée.
 
 ### Parcours : fiche, récapitulatif, confirmation
@@ -551,3 +551,32 @@ Les plus récentes en bas.
 ### Annulation du trajet par le conducteur
 - **Décision** : `CancelTrip` fait passer chaque réservation confirmée à « annulée par le conducteur » (workflow `booking`), avec un remboursement de 100 %, dans la même transaction que le trajet. Les réservations déjà annulées ne changent pas.
 - **Emails** : `BookingConfirmed`, `TripRescheduled` et `TripCancelled` sont déclenchés, mais n'ont pas encore d'abonné. Les emails viennent dans une étape dédiée.
+
+## 2026-12-01 : payer la réservation (US-17)
+
+### Paiement simulé, cartes de test
+- **Décision** : `FakePaymentGateway` est la seule banque. Elle refuse une carte qui se termine par 0002 et accepte toutes les autres. Les remboursements sont toujours acceptés. Rien ne sort de l'application.
+- **Cartes affichées sur le récapitulatif** : 4242 4242 4242 4242 (acceptée) et « une carte se terminant par 0002 » (refusée), par exemple 4000 0000 0000 0002.
+- **Contrôles avant la banque** (`CardDetails`) : numéro de 13 à 19 chiffres vérifié par l'algorithme de Luhn, expiration MM/AA valable jusqu'à la fin de son mois (heure du Maroc), CVC à 3 chiffres. Une carte invalide est refusée sans appel à la banque, avec un message précis.
+
+### Aucune donnée de carte conservée
+- **Décision** : seuls les 4 derniers chiffres sont enregistrés avec le paiement, ainsi que la référence de transaction `SIM-…`.
+  - Le numéro et le CVC ne sont ni enregistrés, ni journalisés (`#[\SensitiveParameter]`, `__debugInfo` masqué), ni réaffichés : après une erreur, les champs de carte sont vides.
+  - Des tests vérifient que le numéro complet n'apparaît ni dans la page ni dans la table `payment`.
+
+### Le débit avant les écritures, avec compensation
+- **Écart d'ordre avec `docs/diagrams/07-sequence-reservation.drawio`** : `BookTrip` débite sous le verrou, *après* le contrôle des places et *avant* toute écriture (places, réservation, paiement). Le diagramme débite après l'insertion.
+- **Pourquoi** : un refus survient alors qu'aucune écriture n'a eu lieu. La transaction est annulée et l'EntityManager reste propre pour réafficher le récapitulatif. Le résultat pour le passager est celui du diagramme : ni réservation, ni place consommée. Les places sont protégées par le verrou pendant le débit.
+- **Compensation** : si l'écriture échoue après un débit accepté, la banque rembourse aussitôt et une erreur est journalisée. Un test le vérifie avec une banque espion.
+- **Double envoi** : la clé d'idempotence est cherchée avant le débit. Une demande répétée retrouve la réservation déjà payée, sans second débit.
+
+### Un refus n'est pas enregistré
+- **Décision** : un paiement refusé ne laisse aucune ligne en base. Un avertissement est journalisé avec le trajet, le passager et le montant, sans donnée de carte.
+- **Conséquence** : la table `payment` ne contient que des paiements acceptés. La colonne `status` du diagramme 04 n'est donc pas créée : elle n'aurait qu'une seule valeur possible.
+- **Réessayer** : après un refus ou une carte invalide, le récapitulatif garde la portion et le formulaire. La même clé d'idempotence peut resservir, puisqu'aucune réservation ne l'utilise.
+
+### Remboursements par la banque
+- **Décision** : quand le conducteur annule un trajet, chaque réservation confirmée est remboursée par `PaymentGateway::refund()`. Un paiement de type remboursement est enregistré, du montant total, sur la carte du débit, dans la transaction de l'annulation. US-22 réutilisera le même mécanisme avec le montant de `RefundPolicy`.
+
+### Réservations antérieures au paiement
+- **Décision** : la migration donne un débit `SIM-ANTERIEUR` à chaque réservation déjà en base, et un remboursement si elle a déjà été remboursée. Les 4 derniers chiffres, inconnus, restent vides. Ainsi, toute réservation a son débit.
