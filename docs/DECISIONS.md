@@ -380,3 +380,33 @@ Les plus récentes en bas.
 
 ### Grille des prix partagée
 - **Décision** : la grille des prix par portion est un partiel, `trip/_price_grid.html.twig`, utilisé à la fois par la fiche conducteur et par le back-office.
+
+## US-11 : modifier un trajet après des réservations
+
+### « Réservé » en attendant US-15
+- **Hypothèse** : un trajet est réservé dès qu'un de ses tronçons a `seats_booked > 0` (`Trip::hasBookings()`).
+- **Pourquoi** : les réservations n'existent qu'à partir d'US-15. Les tests simulent une place vendue par une requête directe.
+
+### Après réservation, seuls les horaires changent
+- **Décision** : dès la première réservation, les villes, leur ordre, les prix, le véhicule et les places sont figés.
+- **Pourquoi** : c'est la lecture stricte de l'énoncé, et elle évite des cas limites de capacité, comme des places réduites sous les places vendues.
+- **Écran** : ces champs sont désactivés dans le formulaire.
+- **Service** : `EditTrip` revérifie sous verrou. Si une réservation arrive entre l'affichage et l'envoi d'une modification qui touche autre chose que les horaires, il refuse avec « Une réservation vient d'arriver : seuls les horaires peuvent encore changer. ».
+
+### Limite de 30 minutes mesurée depuis l'horaire annoncé
+- **Décision** : chaque étape a un horaire annoncé, `trip_stop.planned_at`.
+  - Tant qu'il n'y a pas de réservation, il suit chaque modification, puisque l'itinéraire est reconstruit.
+  - Ensuite, il reste figé, et chaque étape doit rester à 30 minutes au plus de lui, en avance comme en retard.
+- **Pourquoi** : comparer au dernier horaire enregistré permettrait de dériver par petits pas, par exemple trois décalages de 25 minutes.
+- **Limite connue** : un passager qui a réservé après un premier décalage peut voir l'horaire bouger jusqu'à 30 minutes au-delà de ce qu'il a vu, soit au plus 60 minutes en tout. La référence reste celle de la première réservation.
+
+### Emails aux passagers par événement
+- **Décision** : quand les horaires d'un trajet réservé sont décalés, `EditTrip` déclenche `TripRescheduled` après l'enregistrement. L'événement contient le trajet et ses anciens horaires.
+- **US-15** y abonnera l'envoi d'un email à chaque passager, via Mailer et Messenger. D'ici là, l'événement n'a pas d'abonné, et un test vérifie qu'il est déclenché.
+
+### Modification possible jusqu'au départ
+- **Décision** : un trajet se modifie s'il est publié et que son départ n'est pas passé (`TripVoter::EDIT`, revérifié par `EditTrip`). Un trajet en cours, annulé ou terminé ne se modifie plus.
+
+### Reconstruction de l'itinéraire en deux flush
+- **Décision** : sans réservation, la modification supprime les étapes et les tronçons, puis les recrée. Un `flush` sépare les deux opérations, dans la même transaction.
+- **Pourquoi** : Doctrine exécute les insertions avant les suppressions, ce qui heurterait les clés uniques (trip_id, position) et (trip_id, city_id), par exemple quand deux villes échangent leur place.
