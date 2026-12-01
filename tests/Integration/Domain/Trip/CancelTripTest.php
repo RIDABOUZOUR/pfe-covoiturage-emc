@@ -2,6 +2,7 @@
 
 namespace App\Tests\Integration\Domain\Trip;
 
+use App\Domain\Booking\BookingStatus;
 use App\Domain\Trip\CancelTrip;
 use App\Domain\Trip\CancelTripData;
 use App\Domain\Trip\Event\TripCancelled;
@@ -9,7 +10,9 @@ use App\Domain\Trip\TripNotCancellable;
 use App\Domain\Trip\TripStatus;
 use App\Entity\Trip;
 use App\Entity\User;
+use App\Repository\BookingRepository;
 use App\Repository\TripRepository;
+use App\Tests\Factory\BookingFactory;
 use App\Tests\Factory\CityFactory;
 use App\Tests\Factory\TripFactory;
 use App\Tests\Factory\UserFactory;
@@ -140,6 +143,23 @@ final class CancelTripTest extends KernelTestCase
 
         self::assertSame(1, $repository->countCancelledByDriver($this->driver));
         self::assertSame(1, $repository->countCancelledByDriver($other), 'Les annulations des autres ne comptent pas.');
+    }
+
+    /** US-15 : un trajet ne peut pas être annulé sans ses réservations, remboursées à 100 %. */
+    public function testLesReservationsSontAnnuleesParLeConducteurEtRembourseesEnTotalite(): void
+    {
+        $booking = BookingFactory::createOne(['trip' => $this->trip, 'seats' => 2]);
+        $alreadyCancelled = BookingFactory::createOne(['trip' => $this->trip, 'status' => BookingStatus::CancelledByPassenger]);
+
+        $this->cancel();
+
+        $this->reload();
+        $bookings = self::getContainer()->get(BookingRepository::class);
+        $booking = $bookings->find($booking->getId());
+        self::assertSame(BookingStatus::CancelledByDriver, $booking?->getStatus());
+        self::assertSame(20_000, $booking->getRefundCents(), '2 places × 100 DH, remboursées à 100 %.');
+        self::assertSame('2026-12-01 10:00', $booking->getCancelledAt()?->format('Y-m-d H:i'));
+        self::assertSame(BookingStatus::CancelledByPassenger, $bookings->find($alreadyCancelled->getId())?->getStatus(), 'Une réservation déjà annulée ne change pas.');
     }
 
     private function cancel(?string $reason = null): void

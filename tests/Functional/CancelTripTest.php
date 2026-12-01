@@ -5,6 +5,7 @@ namespace App\Tests\Functional;
 use App\Domain\Trip\TripStatus;
 use App\Entity\Trip;
 use App\Entity\User;
+use App\Tests\Factory\BookingFactory;
 use App\Tests\Factory\CityFactory;
 use App\Tests\Factory\TripFactory;
 use App\Tests\Factory\UserFactory;
@@ -56,12 +57,22 @@ final class CancelTripTest extends WebTestCase
 
     public function testLaConfirmationRappelleLesConsequences(): void
     {
+        BookingFactory::createOne(['trip' => $this->trip, 'seats' => 2]);
+        BookingFactory::createOne(['trip' => $this->trip]);
+
         $this->client->request('GET', $this->cancelUrl());
 
         self::assertResponseIsSuccessful();
-        self::assertSelectorTextContains('.cancel-consequences', 'remboursées à 100 %');
+        self::assertSelectorTextContains('.cancel-bookings', 'Les 2 réservations (3 places) seront annulées et remboursées à 100 %');
         self::assertSelectorTextContains('.cancel-consequences', 'disparaîtra des recherches');
         self::assertSelectorTextContains('.cancel-consequences', 'Vous aurez 2 trajets annulés, affichés sur votre profil public.');
+    }
+
+    public function testSansReservationRienNEstARembourser(): void
+    {
+        $this->client->request('GET', $this->cancelUrl());
+
+        self::assertSelectorTextSame('.cancel-bookings', 'Aucune réservation à rembourser.');
     }
 
     public function testPourUnePremiereAnnulationLeTexteEstAuSingulier(): void

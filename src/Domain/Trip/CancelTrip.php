@@ -5,6 +5,7 @@ namespace App\Domain\Trip;
 use App\Domain\Trip\Event\TripCancelled;
 use App\Entity\Trip;
 use App\Entity\User;
+use App\Repository\BookingRepository;
 use Doctrine\DBAL\LockMode;
 use Doctrine\ORM\EntityManagerInterface;
 use Psr\Clock\ClockInterface;
@@ -16,8 +17,9 @@ use Symfony\Component\Workflow\WorkflowInterface;
  * Annule un trajet (US-12), seulement avant le départ. Le trajet disparaît aussitôt des recherches,
  * qui ne retiennent que les trajets publiés, et compte dans les annulations du conducteur.
  *
- * US-15 et US-17 ajouteront ici, dans la même transaction, l'annulation de chaque réservation
- * (« annulée par le conducteur ») et son remboursement à 100 %. Les emails partiront de TripCancelled.
+ * Dans la même transaction, chaque réservation confirmée passe à « annulée par le conducteur » et est
+ * remboursée à 100 % (US-15). Les places ne sont pas rendues : plus personne ne peut réserver ce trajet.
+ * Les emails partiront de TripCancelled.
  */
 final readonly class CancelTrip
 {
@@ -27,6 +29,8 @@ final readonly class CancelTrip
         private ClockInterface $clock,
         private EventDispatcherInterface $dispatcher,
         private WorkflowInterface $tripStateMachine,
+        private WorkflowInterface $bookingStateMachine,
+        private BookingRepository $bookings,
     ) {
     }
 
@@ -54,6 +58,10 @@ final readonly class CancelTrip
 
             $this->tripStateMachine->apply($trip, 'cancel');
             $trip->recordCancellation($this->clock->now(), '' === $reason ? null : $reason);
+            foreach ($this->bookings->findConfirmedForTrip($trip) as $booking) {
+                $this->bookingStateMachine->apply($booking, 'cancel_by_driver');
+                $booking->recordCancellation($this->clock->now(), $booking->getTotalPriceCents());
+            }
             $this->entityManager->flush();
         });
 

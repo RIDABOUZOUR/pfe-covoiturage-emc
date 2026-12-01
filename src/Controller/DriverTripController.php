@@ -15,6 +15,7 @@ use App\Entity\Trip;
 use App\Entity\User;
 use App\Form\CancelTripType;
 use App\Form\TripType;
+use App\Repository\BookingRepository;
 use App\Repository\TripRepository;
 use App\Security\Voter\TripVoter;
 use Psr\Clock\ClockInterface;
@@ -62,9 +63,12 @@ final class DriverTripController extends AbstractController
 
     #[Route('/{id}', name: 'app_driver_trip_show', requirements: ['id' => '\d+'], methods: ['GET'])]
     #[IsGranted(TripVoter::MANAGE, 'trip')]
-    public function show(Trip $trip): Response
+    public function show(Trip $trip, BookingRepository $bookings): Response
     {
-        return $this->render('driver_trip/show.html.twig', ['trip' => $trip]);
+        return $this->render('driver_trip/show.html.twig', [
+            'trip' => $trip,
+            'bookings' => $bookings->findConfirmedForTrip($trip),
+        ]);
     }
 
     /**
@@ -106,7 +110,7 @@ final class DriverTripController extends AbstractController
      */
     #[Route('/{id}/annuler', name: 'app_driver_trip_cancel', requirements: ['id' => '\d+'], methods: ['GET', 'POST'])]
     #[IsGranted(TripVoter::CANCEL, 'trip')]
-    public function cancel(Trip $trip, Request $request, CancelTrip $cancelTrip, TripRepository $trips, #[CurrentUser] User $user): Response
+    public function cancel(Trip $trip, Request $request, CancelTrip $cancelTrip, TripRepository $trips, BookingRepository $bookings, #[CurrentUser] User $user): Response
     {
         $data = new CancelTripData();
         $form = $this->createForm(CancelTripType::class, $data);
@@ -127,6 +131,7 @@ final class DriverTripController extends AbstractController
             'trip' => $trip,
             'form' => $form,
             'cancelled_after' => $trips->countCancelledByDriver($user) + 1,
+            'bookings' => $bookings->findConfirmedForTrip($trip),
         ]);
     }
 }

@@ -10,7 +10,14 @@
         <p class="muted">Départ le {{ trip.departureAt|format_datetime(pattern: 'EEEE d MMMM yyyy à HH:mm', locale: 'fr') }}.</p>
 
         <ul class="cancel-consequences">
-            <li><twig:Icon name="banknote" size="18" /><span>Toutes les réservations seront annulées et remboursées à 100 %, et chaque passager sera prévenu par email.</span></li>
+            {% set booked_seats = bookings|reduce((sum, b) => sum + b.seats, 0) %}
+            <li class="cancel-bookings"><twig:Icon name="banknote" size="18" /><span>
+                {%- if bookings is empty -%}
+                    Aucune réservation à rembourser.
+                {%- else -%}
+                    {{ bookings|length > 1 ? 'Les ' ~ bookings|length ~ ' réservations' : 'La réservation' }} ({{ booked_seats }} {{ booked_seats > 1 ? 'places' : 'place' }}) {{ bookings|length > 1 ? 'seront annulées et remboursées' : 'sera annulée et remboursée' }} à 100 %, et chaque passager sera prévenu par email.
+                {%- endif -%}
+            </span></li>
             <li><twig:Icon name="search" size="18" /><span>Le trajet disparaîtra des recherches.</span></li>
             <li><twig:Icon name="ban" size="18" /><span>Vous aurez {{ cancelled_after }} {{ cancelled_after > 1 ? 'trajets annulés, affichés' : 'trajet annulé, affiché' }} sur votre profil public.</span></li>
         </ul>
