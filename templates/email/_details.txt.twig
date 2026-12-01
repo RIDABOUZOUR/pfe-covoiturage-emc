@@ -1,0 +1,5 @@
+Réservation : {{ booking.reference }}
+Portion : {{ booking.from }} {{ booking.fromAt|date('H:i') }} → {{ booking.to }} {{ booking.toAt|date('H:i') }}
+Date : {{ booking.fromAt|format_datetime(pattern: 'EEEE d MMMM yyyy', locale: 'fr') }}
+Places : {{ booking.seats }}
+Montant : {{ booking.totalCents|dh }}

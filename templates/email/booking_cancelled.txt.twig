@@ -1,0 +1,12 @@
+{% autoescape false %}
+Bonjour {{ booking.passengerFirstName }},
+
+Votre annulation est enregistrée. {% if refundCents > 0 %}Nous vous remboursons {{ refundCents|dh }}.{% else %}Selon le délai avant votre montée, aucun remboursement n'est dû.{% endif %}
+
+
+{{ include('email/_details.txt.twig') }}
+Voir ma réservation : {{ booking.url }}
+
+--
+Covoiturage régional
+{% endautoescape %}

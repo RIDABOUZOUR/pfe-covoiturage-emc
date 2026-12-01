@@ -1,0 +1,14 @@
+{% extends 'email/layout.html.twig' %}
+
+{% macro change(label, before, after) %}
+    <li>{{ label }} : {% if before == after %}{{ after|date('H:i') }} (inchangé){% else %}<s>{{ before|date('H:i') }}</s> <strong>{{ after|date('H:i') }}</strong>{% endif %}</li>
+{% endmacro %}
+
+{% block content %}
+    <p style="margin:0 0 16px;">Le conducteur a décalé les horaires du trajet. Votre réservation est maintenue :</p>
+    <ul style="margin:0 0 16px;padding-left:20px;">
+        {{ _self.change('montée à ' ~ booking.from, previousFromAt, booking.fromAt) }}
+        {{ _self.change('descente à ' ~ booking.to, previousToAt, booking.toAt) }}
+    </ul>
+    <p style="margin:0 0 16px;">Si ces horaires ne vous conviennent plus, vous pouvez annuler votre réservation depuis le site.</p>
+{% endblock %}

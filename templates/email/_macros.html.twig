@@ -1,0 +1,7 @@
+{#- US-31 : une ligne du tableau de détails des emails. -#}
+{%- macro row(label, value) -%}
+    <tr>
+        <td style="padding:8px 12px 8px 0;color:#5b6870;font-size:14px;white-space:nowrap;vertical-align:top;">{{ label }}</td>
+        <td style="padding:8px 0;font-weight:bold;">{{ value }}</td>
+    </tr>
+{%- endmacro -%}

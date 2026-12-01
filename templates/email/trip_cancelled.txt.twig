@@ -1,0 +1,15 @@
+{% autoescape false %}
+Bonjour {{ booking.passengerFirstName }},
+
+Le conducteur a annulé le trajet. Votre réservation est annulée et nous vous remboursons {{ refundCents|dh }}, soit 100 % du montant payé.
+{% if reason %}
+
+Motif du conducteur : {{ reason }}
+{% endif %}
+
+{{ include('email/_details.txt.twig') }}
+Voir ma réservation : {{ booking.url }}
+
+--
+Covoiturage régional
+{% endautoescape %}

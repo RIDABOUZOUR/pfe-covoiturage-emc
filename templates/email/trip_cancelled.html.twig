@@ -1,0 +1,8 @@
+{% extends 'email/layout.html.twig' %}
+
+{% block content %}
+    <p style="margin:0 0 16px;">Le conducteur a annulé le trajet. Votre réservation est annulée et nous vous remboursons <strong>{{ refundCents|dh }}</strong>, soit 100 % du montant payé.</p>
+    {% if reason %}
+        <p style="margin:0 0 16px;padding:12px 16px;background:#fdf3df;border-left:4px solid #f2b33d;">Motif du conducteur : {{ reason }}</p>
+    {% endif %}
+{% endblock %}

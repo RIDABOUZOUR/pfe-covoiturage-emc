@@ -1,0 +1,51 @@
+{#- US-31 : mise en page commune des emails. Styles en ligne : beaucoup de messageries ignorent les <style>. -#}
+{%- import 'email/_macros.html.twig' as email -%}
+{%- set ink = '#1e2a32' -%}
+{%- set muted = '#5b6870' -%}
+{%- set route = '#0e5e63' -%}
+{%- set line = '#d9e0de' -%}
+<!doctype html>
+<html lang="fr">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>{{ subject }}</title>
+</head>
+<body style="margin:0;padding:0;background:#f6f7f5;color:{{ ink }};font-family:Arial,Helvetica,sans-serif;font-size:16px;line-height:1.5;">
+<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="background:#f6f7f5;">
+    <tr>
+        <td align="center" style="padding:24px 12px;">
+            <table role="presentation" width="600" cellpadding="0" cellspacing="0" style="max-width:600px;width:100%;background:#ffffff;border:1px solid {{ line }};border-radius:8px;">
+                <tr>
+                    <td style="padding:20px 28px;background:{{ route }};border-radius:8px 8px 0 0;color:#ffffff;font-size:18px;font-weight:bold;">
+                        Covoiturage régional
+                    </td>
+                </tr>
+                <tr>
+                    <td style="padding:28px;">
+                        <h1 style="margin:0 0 16px;font-size:22px;line-height:1.3;color:{{ ink }};">{{ subject }}</h1>
+                        <p style="margin:0 0 16px;">Bonjour {{ booking.passengerFirstName }},</p>
+                        {% block content %}{% endblock %}
+                        <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="margin:20px 0;border-top:1px solid {{ line }};border-bottom:1px solid {{ line }};">
+                            {% block details %}
+                                {{ email.row('Réservation', booking.reference) }}
+                                {{ email.row('Portion', booking.from ~ ' ' ~ booking.fromAt|date('H:i') ~ ' → ' ~ booking.to ~ ' ' ~ booking.toAt|date('H:i')) }}
+                                {{ email.row('Date', booking.fromAt|format_datetime(pattern: 'EEEE d MMMM yyyy', locale: 'fr')) }}
+                                {{ email.row('Places', booking.seats) }}
+                                {{ email.row('Montant', booking.totalCents|dh) }}
+                            {% endblock %}
+                        </table>
+                        <p style="margin:0;"><a href="{{ booking.url }}" style="display:inline-block;padding:10px 18px;background:{{ route }};color:#ffffff;text-decoration:none;border-radius:6px;font-weight:bold;">Voir ma réservation</a></p>
+                    </td>
+                </tr>
+                <tr>
+                    <td style="padding:16px 28px;border-top:1px solid {{ line }};color:{{ muted }};font-size:13px;">
+                        Vous recevez cet email parce que vous avez réservé un trajet sur Covoiturage régional.
+                    </td>
+                </tr>
+            </table>
+        </td>
+    </tr>
+</table>
+</body>
+</html>

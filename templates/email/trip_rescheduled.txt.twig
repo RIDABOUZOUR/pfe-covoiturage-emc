@@ -1,0 +1,17 @@
+{% autoescape false %}
+{% macro change(label, before, after) %}
+- {{ label }} : {% if before == after %}{{ after|date('H:i') }} (inchangé){% else %}{{ before|date('H:i') }} devient {{ after|date('H:i') }}{% endif %}
+{% endmacro %}
+Bonjour {{ booking.passengerFirstName }},
+
+Le conducteur a décalé les horaires du trajet. Votre réservation est maintenue :
+{{ _self.change('montée à ' ~ booking.from, previousFromAt, booking.fromAt) -}}
+{{ _self.change('descente à ' ~ booking.to, previousToAt, booking.toAt) }}
+Si ces horaires ne vous conviennent plus, vous pouvez annuler votre réservation depuis le site.
+
+{{ include('email/_details.txt.twig') }}
+Voir ma réservation : {{ booking.url }}
+
+--
+Covoiturage régional
+{% endautoescape %}

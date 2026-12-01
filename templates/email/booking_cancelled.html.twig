@@ -1,0 +1,7 @@
+{% extends 'email/layout.html.twig' %}
+
+{% block content %}
+    <p style="margin:0 0 16px;">Votre annulation est enregistrée.
+        {% if refundCents > 0 %}Nous vous remboursons <strong>{{ refundCents|dh }}</strong>.{% else %}Selon le délai avant votre montée, aucun remboursement n'est dû.{% endif %}
+    </p>
+{% endblock %}

@@ -1,0 +1,14 @@
+{% autoescape false %}
+Bonjour {{ booking.passengerFirstName }},
+
+Votre réservation est confirmée. Bon voyage !
+
+{{ include('email/_details.txt.twig') }}
+Conducteur : {{ driver }}, {{ driverPhone }}
+Véhicule : {{ vehicle }}, {{ plate }}
+
+Voir ma réservation : {{ booking.url }}
+
+--
+Covoiturage régional
+{% endautoescape %}

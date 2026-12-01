@@ -1,0 +1,12 @@
+{% extends 'email/layout.html.twig' %}
+{% import 'email/_macros.html.twig' as email %}
+
+{% block content %}
+    <p style="margin:0 0 16px;">Votre réservation est confirmée. Bon voyage !</p>
+{% endblock %}
+
+{% block details %}
+    {{ parent() }}
+    {{ email.row('Conducteur', driver ~ ', ' ~ driverPhone) }}
+    {{ email.row('Véhicule', vehicle ~ ', ' ~ plate) }}
+{% endblock %}
