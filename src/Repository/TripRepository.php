@@ -225,6 +225,30 @@ class TripRepository extends ServiceEntityRepository
     }
 
     /**
+     * US-23 : identifiants des trajets publiés dont toutes les étapes sont arrivées (arrivée <= maintenant),
+     * à clore, du plus ancien départ au plus récent. Les trajets annulés ou déjà clos ne sont jamais repris.
+     *
+     * @return list<int>
+     */
+    public function findIdsToComplete(\DateTimeImmutable $now, int $limit): array
+    {
+        /** @var list<int> $ids */
+        $ids = array_map(intval(...), $this->createQueryBuilder('t')
+            ->select('t.id')
+            ->where('t.status = :published')
+            ->andWhere(\sprintf('NOT EXISTS (%s)', self::NOT_ARRIVED_STOP))
+            ->setParameter('published', TripStatus::Published)
+            ->setParameter('now', $now->setTimezone(new \DateTimeZone('UTC')))
+            ->orderBy('t.departureAt', 'ASC')
+            ->addOrderBy('t.id', 'ASC')
+            ->setMaxResults($limit)
+            ->getQuery()
+            ->getSingleColumnResult());
+
+        return $ids;
+    }
+
+    /**
      * US-12 : nombre de trajets annulés par le conducteur, affiché dans son espace puis sur son profil public (US-26).
      */
     public function countCancelledByDriver(User $driver): int
