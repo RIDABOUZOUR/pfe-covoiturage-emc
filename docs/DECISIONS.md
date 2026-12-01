@@ -508,3 +508,46 @@ Les plus récentes en bas.
   - (a) faire toutes les conversions de fuseau en PHP, et ne demander à ICU que les noms de jours et de mois, sur une date déjà convertie : une seule source de vérité ;
   - (b) fournir à ICU des données de fuseaux à jour dans l'image (`ICU_TIMEZONE_FILES_DIR`).
 - **En attendant** : la limite est signalée dans le README.
+
+## 2026-12-01 : réserver une portion (US-15, US-16, US-18, US-19)
+
+### Confirmée sans paiement, en attendant US-17
+- **Hypothèse provisoire** : une réservation est confirmée dès son enregistrement. Il n'y a pas encore de paiement.
+- **US-17** ajoutera le paiement simulé dans la même transaction que la réservation, comme le prévoit `docs/diagrams/07-sequence-reservation.drawio`. Un paiement refusé annulera alors la transaction : aucune réservation, aucune place consommée.
+
+### Parcours : fiche, récapitulatif, confirmation
+- **Décision** : la fiche publique propose « Réserver » pour une portion valide qui a assez de places, sauf sur son propre trajet. Le bouton mène au récapitulatif `/trajets/{id}/reserver?montee&descente&places`, réservé aux utilisateurs connectés.
+  - Un visiteur passe par la connexion, puis revient sur le récapitulatif.
+  - Le récapitulatif annonce d'avance un refus (son trajet, trajet annulé ou parti, montée passée, places insuffisantes) et ne propose alors pas de confirmer.
+- **Après confirmation** : redirection vers `/reservations/{référence}`, que seul le passager peut ouvrir (403 sinon).
+
+### Référence
+- **Décision** : `CV-` suivi de 8 caractères tirés au hasard dans un alphabet sans 0/O ni 1/I (`BookingReference`), par exemple `CV-7K3M9P2Q`.
+- **Pourquoi** : elle se lit et se dicte au téléphone sans ambiguïté. Avec 32^8 combinaisons, une collision est improbable, et l'index unique de la base reste la garantie.
+
+### Une clé d'idempotence par affichage du récapitulatif (US-19)
+- **Décision** : le récapitulatif génère une clé UUID v4, envoyée avec le formulaire. `BookTrip` cherche cette clé après avoir posé le verrou :
+  - si elle appartient au même passager et au même trajet, il renvoie la réservation existante, sans compter les places une seconde fois ;
+  - si elle appartient à quelqu'un d'autre, il refuse.
+- **Conséquence** : afficher à nouveau le récapitulatif, c'est vouloir une nouvelle réservation. Un passager peut donc réserver plusieurs fois le même trajet, par exemple pour d'autres proches.
+- **Double clic** : Turbo désactive le bouton pendant l'envoi, mais c'est la clé, côté serveur, qui garantit l'unicité.
+
+### Ne jamais vendre deux fois la même place (US-18)
+- **Décision** : `BookTrip` pose un verrou `PESSIMISTIC_WRITE` sur le trajet, puis relit les étapes et les tronçons avant de compter les places libres. Le CHECK `seats_booked BETWEEN 0 AND capacity` reste le dernier filet.
+- **Test** : `BookingConcurrencyTest` lance 10 vrais processus PHP qui réservent en même temps les 3 dernières places. Exactement 3 réservations sont confirmées et 7 refusées. Les données sont réellement écrites (`#[SkipDatabaseRollback]`) puis les tables sont vidées.
+- **Contre-épreuve** : sans le verrou, les 10 réservations passent. Chaque processus écrit `seats_booked = 1` à partir d'une lecture périmée, ce qui ne viole même pas le CHECK. Le verrou n'est donc pas une précaution de principe.
+
+### Refus métier sans fermer l'EntityManager
+- **Décision** : `BookTrip` gère sa transaction lui-même au lieu de `wrapInTransaction`. Un refus métier (`BookingRefused`) survient avant toute écriture : la transaction est annulée, mais l'EntityManager reste ouvert pour réafficher le récapitulatif avec le message (422). Toute autre erreur ferme l'EntityManager, comme le ferait `wrapInTransaction`.
+
+### 1 à 4 places, toutes ou aucune (US-16)
+- **Décision** : le service refuse 0 ou plus de 4 places, et la base le vérifie aussi (`chk_booking_seats`). S'il manque une seule place sur un seul tronçon, rien n'est réservé et le message donne le nombre de places restantes (« Il ne reste que 2 places sur cette portion. »).
+
+### Ce qui devient visible après la réservation
+- **Passager** : sur sa réservation, il voit la plaque du véhicule et le téléphone du conducteur, cachés jusque-là (US-14).
+- **Conducteur** : la section Passagers de sa fiche liste le nom complet, la portion, les places, le téléphone et la référence des réservations confirmées.
+- **Back-office** : liste et détail des réservations, en lecture seule. Création, modification et suppression renvoient 403.
+
+### Annulation du trajet par le conducteur
+- **Décision** : `CancelTrip` fait passer chaque réservation confirmée à « annulée par le conducteur » (workflow `booking`), avec un remboursement de 100 %, dans la même transaction que le trajet. Les réservations déjà annulées ne changent pas.
+- **Emails** : `BookingConfirmed`, `TripRescheduled` et `TripCancelled` sont déclenchés, mais n'ont pas encore d'abonné. Les emails viennent dans une étape dédiée.
