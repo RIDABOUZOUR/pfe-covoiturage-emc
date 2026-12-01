@@ -325,3 +325,25 @@ Les plus récentes en bas.
   - 6 trajets datés à partir du jour du chargement.
 - **Création** : tout passe par les services du domaine (inscription, véhicule, publication). La commande est relançable : un conducteur qui a déjà des trajets n'en reçoit pas de nouveaux.
 - **Pas un secret** : ce mot de passe ne protège que des comptes fictifs, sur une base locale ou de soutenance.
+
+## 2026-12-01 : fixer le prix de chaque tronçon (US-09)
+
+### Prix d'une portion = somme de ses tronçons
+- **Décision** : le prix par place d'une portion, de l'étape i à l'étape j, est la somme des `price_cents` des tronçons i..j-1. Le calcul est fait par `SegmentPricer`, que réutiliseront la recherche, la fiche et la réservation (US-13 à US-15).
+- **Conséquence** : prix(a, c) = prix(a, b) + prix(b, c). Réserver en deux morceaux ne coûte donc jamais moins cher qu'en une fois. Un test le vérifie sur toutes les combinaisons a < b < c.
+- `Trip::getFullPriceCents()` disparaît : le calcul de prix vit dans le domaine, pas dans l'entité.
+- **Niveau 4** : le prix suggéré à partir de la distance (`suggest(distanceM)`) attend le calcul d'itinéraire par OSRM.
+
+### Affichage « 1 250,50 DH » au lieu de `format_currency('MAD')`
+- **Décision** : les montants s'affichent avec `Dh::format()` et le filtre Twig `|dh`, par exemple « 1 250,50 DH ». Une espace fine insécable sépare les milliers, et une espace insécable précède « DH ».
+- **Pourquoi** : PLAN.md demande « 120,00 DH ». En locale `fr_MA`, `format_currency('MAD')` affiche « 1.250,50 MAD », ce qui ne correspond ni au symbole attendu ni à l'usage en français.
+- **Écart avec CLAUDE.md** : il prescrit `format_currency('MAD')`. Cette décision prend le pas, et CLAUDE.md reste à mettre à jour.
+- Les montants restent en centimes partout ailleurs.
+
+### Plafond de 2 000 DH par tronçon
+- **Décision** : un tronçon coûte au plus 2 000 DH par place. Au-delà, la publication est refusée sur l'étape concernée, et la base le garantit aussi (`chk_segment_price BETWEEN 1 AND 200000`).
+- **Pourquoi** : aucune place sur un trajet régional n'approche ce montant. Le plafond attrape les fautes de frappe, comme 12 500 au lieu de 125.
+
+### Grille des prix dans le back-office
+- **Décision** : la fiche d'un trajet affiche le prix par place de chaque portion, avec la montée en ligne et la descente en colonne.
+- **Liste** : la colonne « Prix du trajet complet » est retirée. Le prix complet se lit dans la grille, sur la première ligne et la dernière colonne.
