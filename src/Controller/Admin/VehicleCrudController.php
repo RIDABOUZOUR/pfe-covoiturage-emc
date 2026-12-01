@@ -16,6 +16,7 @@ use EasyCorp\Bundle\EasyAdminBundle\Config\Crud;
 use EasyCorp\Bundle\EasyAdminBundle\Config\Filters;
 use EasyCorp\Bundle\EasyAdminBundle\Controller\AbstractCrudController;
 use EasyCorp\Bundle\EasyAdminBundle\Field\AssociationField;
+use EasyCorp\Bundle\EasyAdminBundle\Field\DateTimeField;
 use EasyCorp\Bundle\EasyAdminBundle\Field\IdField;
 use EasyCorp\Bundle\EasyAdminBundle\Field\IntegerField;
 use EasyCorp\Bundle\EasyAdminBundle\Field\TextField;
@@ -73,6 +74,7 @@ final class VehicleCrudController extends AbstractCrudController
         yield TextField::new('color', 'Couleur');
         yield TextField::new('plate', 'Immatriculation')->setHelp('Par exemple 12345-A-6.');
         yield IntegerField::new('seats', 'Places passagers')->setHelp('De 1 à 8, sans compter le conducteur.');
+        yield DateTimeField::new('archivedAt', 'Archivé le')->hideOnForm()->setTimezone('Africa/Casablanca');
     }
 
     public function configureFilters(Filters $filters): Filters
@@ -94,8 +96,11 @@ final class VehicleCrudController extends AbstractCrudController
     public function deleteEntity(EntityManagerInterface $entityManager, object $entityInstance): void
     {
         try {
-            ($this->deleteVehicle)($entityInstance);
-            $this->addFlash('success', \sprintf('Le véhicule %s a été supprimé.', $entityInstance->getPlate()));
+            $archived = ($this->deleteVehicle)($entityInstance);
+            $this->addFlash('success', \sprintf(
+                $archived ? 'Le véhicule %s a servi à des trajets : il a été archivé.' : 'Le véhicule %s a été supprimé.',
+                $entityInstance->getPlate(),
+            ));
         } catch (VehicleInUse $e) {
             $this->addFlash('danger', $e->getMessage());
         }

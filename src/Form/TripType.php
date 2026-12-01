@@ -30,6 +30,7 @@ final class TripType extends AbstractType
                 'class' => Vehicle::class,
                 'query_builder' => static fn (EntityRepository $vehicles): QueryBuilder => $vehicles->createQueryBuilder('v')
                     ->where('v.owner = :driver')
+                    ->andWhere('v.archivedAt IS NULL')
                     ->setParameter('driver', $driver)
                     ->orderBy('v.brand', 'ASC')
                     ->addOrderBy('v.model', 'ASC'),

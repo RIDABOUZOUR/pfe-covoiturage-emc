@@ -4,6 +4,7 @@ namespace App\Repository;
 
 use App\Domain\Trip\TripStatus;
 use App\Entity\Trip;
+use App\Entity\Vehicle;
 use Doctrine\Bundle\DoctrineBundle\Repository\ServiceEntityRepository;
 use Doctrine\Persistence\ManagerRegistry;
 
@@ -38,5 +39,40 @@ class TripRepository extends ServiceEntityRepository
             ->setMaxResults($limit)
             ->getQuery()
             ->getResult();
+    }
+
+    /**
+     * Places proposées sur les trajets publiés de ce véhicule dont l'arrivée n'est pas passée (en cours ou à venir).
+     *
+     * @return list<int>
+     */
+    public function seatsOnUnfinishedTrips(Vehicle $vehicle, \DateTimeImmutable $now): array
+    {
+        /** @var list<int|string> $seats */
+        $seats = $this->createQueryBuilder('t')
+            ->select('t.totalSeats')
+            ->distinct()
+            ->join('t.stops', 's')
+            ->where('t.vehicle = :vehicle')
+            ->andWhere('t.status = :published')
+            ->andWhere('s.arrivalAt > :now')
+            ->setParameter('vehicle', $vehicle)
+            ->setParameter('published', TripStatus::Published)
+            ->setParameter('now', $now->setTimezone(new \DateTimeZone('UTC')))
+            ->getQuery()
+            ->getSingleColumnResult();
+
+        return array_map(intval(...), $seats);
+    }
+
+    public function vehicleHasAnyTrip(Vehicle $vehicle): bool
+    {
+        return null !== $this->createQueryBuilder('t')
+            ->select('1')
+            ->where('t.vehicle = :vehicle')
+            ->setParameter('vehicle', $vehicle)
+            ->setMaxResults(1)
+            ->getQuery()
+            ->getOneOrNullResult();
     }
 }

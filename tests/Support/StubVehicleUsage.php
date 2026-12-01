@@ -6,11 +6,11 @@ use App\Domain\Fleet\VehicleUsage;
 use App\Entity\Vehicle;
 
 /**
- * Simule un véhicule prévu pour un trajet à venir, en attendant les vrais trajets (US-08).
+ * Simule l'usage d'un véhicule par des trajets, pour tester les services de la flotte sans créer de trajets.
  */
 final class StubVehicleUsage implements VehicleUsage
 {
-    public function __construct(private readonly int $offeredSeats)
+    public function __construct(private readonly int $offeredSeats, private readonly bool $hasAnyTrip = false)
     {
     }
 
@@ -22,5 +22,10 @@ final class StubVehicleUsage implements VehicleUsage
     public function maxSeatsOfferedOnUpcomingTrips(Vehicle $vehicle): int
     {
         return $this->offeredSeats;
+    }
+
+    public function hasAnyTrip(Vehicle $vehicle): bool
+    {
+        return $this->hasAnyTrip || $this->offeredSeats > 0;
     }
 }

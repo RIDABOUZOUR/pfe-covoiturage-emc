@@ -25,7 +25,7 @@ final readonly class PublishTrip
 
     /**
      * @throws InvalidTripPlan     si une règle de publication n'est pas respectée
-     * @throws VehicleNotAvailable si le véhicule n'appartient pas au conducteur
+     * @throws VehicleNotAvailable si le véhicule n'appartient pas au conducteur ou est archivé
      */
     public function __invoke(User $driver, TripData $data): Trip
     {
@@ -36,7 +36,7 @@ final readonly class PublishTrip
 
         $vehicle = $data->vehicle;
         \assert(null !== $vehicle && null !== $data->seats);
-        if ($vehicle->getOwner() !== $driver) {
+        if ($vehicle->getOwner() !== $driver || $vehicle->isArchived()) {
             throw new VehicleNotAvailable();
         }
 

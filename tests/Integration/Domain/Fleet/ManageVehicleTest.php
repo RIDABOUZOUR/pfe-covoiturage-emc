@@ -4,7 +4,6 @@ namespace App\Tests\Integration\Domain\Fleet;
 
 use App\Domain\Fleet\CorrectVehicle;
 use App\Domain\Fleet\DeleteVehicle;
-use App\Domain\Fleet\NoTripsYet;
 use App\Domain\Fleet\PlateAlreadyRegistered;
 use App\Domain\Fleet\SeatsBelowUpcomingOffer;
 use App\Domain\Fleet\UpdateVehicle;
@@ -17,6 +16,7 @@ use App\Tests\Factory\UserFactory;
 use App\Tests\Factory\VehicleFactory;
 use App\Tests\Support\StubVehicleUsage;
 use Doctrine\ORM\EntityManagerInterface;
+use Psr\Clock\ClockInterface;
 use Symfony\Bundle\FrameworkBundle\Test\KernelTestCase;
 use Zenstruck\Foundry\Test\Factories;
 use Zenstruck\Foundry\Test\ResetDatabase;
@@ -24,8 +24,8 @@ use Zenstruck\Foundry\Test\ResetDatabase;
 /**
  * US-07 : modifier et supprimer ses véhicules.
  *
- * Le garde-fou VehicleUsage est simulé tant que les trajets n'existent pas ; US-08 ajoutera les mêmes
- * règles avec de vrais trajets.
+ * Le garde-fou VehicleUsage est simulé ici ; les mêmes règles sont testées avec de vrais trajets
+ * dans App\Tests\Integration\Domain\Trip\TripsUsingVehicleTest (US-08).
  */
 final class ManageVehicleTest extends KernelTestCase
 {
@@ -97,7 +97,7 @@ final class ManageVehicleTest extends KernelTestCase
         $vehicle = VehicleFactory::createOne();
 
         try {
-            (new DeleteVehicle($this->entityManager(), new StubVehicleUsage(offeredSeats: 3)))($vehicle);
+            (new DeleteVehicle($this->entityManager(), new StubVehicleUsage(offeredSeats: 3), self::getContainer()->get(ClockInterface::class)))($vehicle);
             self::fail('La suppression aurait dû être refusée.');
         } catch (VehicleInUse) {
         }
@@ -117,18 +117,10 @@ final class ManageVehicleTest extends KernelTestCase
         self::assertFalse($this->vehicles()->ownerHasAny($owner));
     }
 
-    public function testSansTrajetsLeGardeFouNeSignaleAucunUsage(): void
-    {
-        $usage = self::getContainer()->get(VehicleUsage::class);
-
-        self::assertInstanceOf(NoTripsYet::class, $usage);
-        self::assertFalse($usage->hasUpcomingTrip(VehicleFactory::createOne()));
-    }
-
     /**
      * @param array<string, string|int> $changes
      */
-    private function update(Vehicle $vehicle, array $changes, VehicleUsage $usage = new NoTripsYet()): void
+    private function update(Vehicle $vehicle, array $changes, VehicleUsage $usage = new StubVehicleUsage(offeredSeats: 0)): void
     {
         $data = VehicleData::fromVehicle($vehicle);
         foreach ($changes as $field => $value) {

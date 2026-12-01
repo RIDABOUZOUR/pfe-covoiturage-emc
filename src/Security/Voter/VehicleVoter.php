@@ -10,6 +10,7 @@ use Symfony\Component\Security\Core\Authorization\Voter\Voter;
 
 /**
  * US-04 : seul le propriétaire d'un véhicule peut le modifier ou le supprimer.
+ * Un véhicule archivé (US-08) n'est plus modifiable ni supprimable par personne depuis le site.
  *
  * Modèle à suivre pour les trajets (US-11/12) et les réservations (US-22) :
  * un voter par ressource, utilisé par #[IsGranted(XxxVoter::EDIT, 'xxx')] sur la route.
@@ -31,7 +32,7 @@ final class VehicleVoter extends Voter
     {
         $user = $token->getUser();
 
-        if (!$user instanceof User || null === $user->getId()) {
+        if (!$user instanceof User || null === $user->getId() || $subject->isArchived()) {
             return false;
         }
 

@@ -18,13 +18,14 @@ class VehicleRepository extends ServiceEntityRepository
     }
 
     /**
-     * Le propriétaire a-t-il au moins un véhicule ? C'est la définition d'un conducteur (US-03).
+     * Le propriétaire a-t-il au moins un véhicule non archivé ? C'est la définition d'un conducteur (US-03).
      */
     public function ownerHasAny(User $owner): bool
     {
         return null !== $this->createQueryBuilder('v')
             ->select('1')
             ->where('v.owner = :owner')
+            ->andWhere('v.archivedAt IS NULL')
             ->setParameter('owner', $owner)
             ->setMaxResults(1)
             ->getQuery()
@@ -40,12 +41,12 @@ class VehicleRepository extends ServiceEntityRepository
     }
 
     /**
-     * « Mes véhicules » : uniquement ceux du propriétaire (US-07).
+     * « Mes véhicules » : uniquement ceux du propriétaire (US-07), sans les véhicules archivés (US-08).
      *
      * @return list<Vehicle>
      */
     public function findByOwner(User $owner): array
     {
-        return $this->findBy(['owner' => $owner], ['brand' => 'ASC', 'model' => 'ASC', 'id' => 'ASC']);
+        return $this->findBy(['owner' => $owner, 'archivedAt' => null], ['brand' => 'ASC', 'model' => 'ASC', 'id' => 'ASC']);
     }
 }

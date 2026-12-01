@@ -55,6 +55,13 @@ class Vehicle
     #[Assert\Range(notInRangeMessage: 'Un véhicule offre de {{ min }} à {{ max }} places passagers.', min: 1, max: 8)]
     private int $seats;
 
+    /**
+     * Un véhicule qui a servi à des trajets passés n'est jamais effacé : il est archivé (US-07, US-08).
+     * Il disparaît alors de « Mes véhicules » et des choix de publication, mais reste lié à l'historique.
+     */
+    #[ORM\Column(nullable: true)]
+    private ?\DateTimeImmutable $archivedAt = null;
+
     public function __construct(User $owner, string $brand, string $model, string $color, string $plate, int $seats)
     {
         $this->owner = $owner;
@@ -98,6 +105,21 @@ class Vehicle
     public function getSeats(): int
     {
         return $this->seats;
+    }
+
+    public function getArchivedAt(): ?\DateTimeImmutable
+    {
+        return $this->archivedAt;
+    }
+
+    public function isArchived(): bool
+    {
+        return null !== $this->archivedAt;
+    }
+
+    public function archive(\DateTimeImmutable $at): void
+    {
+        $this->archivedAt = $at->setTimezone(new \DateTimeZone('UTC'));
     }
 
     // Corrections par l'administrateur (US-06). Le propriétaire n'est jamais modifiable.
