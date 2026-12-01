@@ -1,0 +1,10 @@
+{# US-27 : le champ Nom d'une ville, suivi du bouton « Localiser » (une demande au clic seulement). #}
+{% block city_name_widget %}
+    {{ block('form_widget_simple') }}
+    <div class="mt-2 d-flex flex-wrap align-items-center gap-2">
+        <button type="button" class="btn btn-secondary btn-sm" data-city-geocode-target="button" data-action="city-geocode#locate">
+            <i class="fa fa-location-dot" aria-hidden="true"></i> Localiser
+        </button>
+        <span class="small" role="status" aria-live="polite" data-city-geocode-target="status">Trouve la latitude et la longitude à partir du nom (OpenStreetMap).</span>
+    </div>
+{% endblock %}
