@@ -27,6 +27,30 @@ class BookingRepository extends ServiceEntityRepository
     }
 
     /**
+     * Passagers d'un trajet pour son conducteur (US-15) : réservations confirmées ou effectuées (US-23), dans
+     * l'ordre de montée. Un trajet clos garde ainsi ses passagers, que le conducteur peut noter (US-25).
+     *
+     * @return list<Booking>
+     */
+    public function findPassengersForTrip(Trip $trip): array
+    {
+        /** @var list<Booking> $bookings */
+        $bookings = $this->createQueryBuilder('b')
+            ->addSelect('p')
+            ->join('b.passenger', 'p')
+            ->where('b.trip = :trip')
+            ->andWhere('b.status IN (:statuses)')
+            ->setParameter('trip', $trip)
+            ->setParameter('statuses', [BookingStatus::Confirmed, BookingStatus::Completed])
+            ->orderBy('b.fromPosition', 'ASC')
+            ->addOrderBy('b.id', 'ASC')
+            ->getQuery()
+            ->getResult();
+
+        return $bookings;
+    }
+
+    /**
      * Réservations confirmées d'un trajet, dans l'ordre de montée : passagers du conducteur (US-15), annulation (US-12).
      *
      * @return list<Booking>

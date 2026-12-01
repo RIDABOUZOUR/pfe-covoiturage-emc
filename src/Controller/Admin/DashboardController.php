@@ -40,6 +40,7 @@ final class DashboardController extends AbstractDashboardController
         yield MenuItem::linkTo(VehicleCrudController::class, 'Véhicules', 'fa fa-car');
         yield MenuItem::linkTo(TripCrudController::class, 'Trajets', 'fa fa-route');
         yield MenuItem::linkTo(BookingCrudController::class, 'Réservations', 'fa fa-ticket');
+        yield MenuItem::linkTo(ReviewCrudController::class, 'Avis', 'fa fa-star');
         yield MenuItem::linkToRoute('Retour au site', 'fa fa-arrow-left', 'app_home');
     }
 }

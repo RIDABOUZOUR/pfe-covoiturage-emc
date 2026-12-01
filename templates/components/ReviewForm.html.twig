@@ -1,0 +1,24 @@
+{#
+    Formulaire d'avis (US-24, US-25) : 5 étoiles en boutons radio dans un fieldset, puis un commentaire facultatif.
+    Props : action (adresse du POST), token (id du jeton CSRF), target (nom public de la personne notée),
+    rating et comment (valeurs à réafficher après une erreur).
+#}
+{% props action, token, target, rating = null, comment = null %}
+<form method="post" action="{{ action }}"{{ attributes.defaults({class: 'review-form'}) }}>
+    <input type="hidden" name="_token" value="{{ csrf_token(token) }}">
+    <fieldset class="star-input">
+        <legend>Votre note pour {{ target }}</legend>
+        <div class="star-input-options">
+            {% for i in 1..5 %}
+                <input type="radio" id="note-{{ i }}" name="note" value="{{ i }}" required {% if rating == i %}checked{% endif %}>
+                <label for="note-{{ i }}"><span aria-hidden="true">★</span><span class="visually-hidden">{{ i }} {{ i > 1 ? 'étoiles' : 'étoile' }} sur 5</span></label>
+            {% endfor %}
+        </div>
+    </fieldset>
+    <div class="field">
+        <label for="commentaire">Commentaire <span class="muted">(facultatif)</span></label>
+        <textarea id="commentaire" name="commentaire" rows="4" maxlength="{{ constant('App\\Entity\\Review::MAX_COMMENT_LENGTH') }}" aria-describedby="commentaire-aide">{{ comment }}</textarea>
+        <p id="commentaire-aide" class="help-text">{{ constant('App\\Entity\\Review::MAX_COMMENT_LENGTH') }} caractères au plus. Votre avis sera public et ne pourra plus être modifié.</p>
+    </div>
+    <button type="submit" class="btn">Publier mon avis</button>
+</form>

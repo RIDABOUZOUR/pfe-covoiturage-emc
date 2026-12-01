@@ -6,6 +6,7 @@ use App\Domain\Trip\PortionQuoter;
 use App\Domain\Trip\SearchCriteria;
 use App\Domain\Trip\TripStatus;
 use App\Entity\Trip;
+use App\Repository\ReviewRepository;
 use Psr\Clock\ClockInterface;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
 use Symfony\Component\HttpFoundation\Request;
@@ -21,7 +22,7 @@ use Symfony\Component\Routing\Attribute\Route;
 final class TripPageController extends AbstractController
 {
     #[Route('/trajets/{id}', name: 'app_trip_show', requirements: ['id' => '\d+'], methods: ['GET'])]
-    public function __invoke(Trip $trip, Request $request, PortionQuoter $quoter, ClockInterface $clock): Response
+    public function __invoke(Trip $trip, Request $request, PortionQuoter $quoter, ClockInterface $clock, ReviewRepository $reviews): Response
     {
         $boardingOptions = $quoter->boardingOptions($trip, $clock->now());
         $last = \count($trip->getStops()) - 1;
@@ -53,6 +54,7 @@ final class TripPageController extends AbstractController
             'max_seats' => SearchCriteria::MAX_SEATS,
             'quote' => $quote,
             'portion_error' => $portionError,
+            'driver_rating' => $reviews->driverRatings([$trip->getDriver()])[(int) $trip->getDriver()->getId()] ?? null,
         ]);
     }
 }

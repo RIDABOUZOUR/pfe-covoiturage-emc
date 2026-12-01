@@ -67,4 +67,31 @@
             {% endif %}
         </aside>
     </div>
+
+    {% if my_review or can_review or booking.status.value == 'completed' %}
+        <section class="panel review-panel" aria-labelledby="review-title">
+            <h2 id="review-title" class="panel-title">Votre avis sur {{ trip.driver.publicName }}</h2>
+            {% if my_review %}
+                <div class="review my-review">
+                    <twig:Stars :rating="my_review.rating" />
+                    {% if my_review.comment %}<p class="review-comment">{{ my_review.comment }}</p>{% endif %}
+                    <p class="help-text">Publié le {{ my_review.createdAt|format_datetime(pattern: 'd MMMM yyyy', locale: 'fr') }}.</p>
+                </div>
+            {% elseif can_review %}
+                <p class="muted">Aidez les autres passagers : notez ce trajet avant le {{ review_deadline|format_datetime(pattern: 'd MMMM yyyy', locale: 'fr') }}.</p>
+                {% if review_error %}
+                    <p class="notice notice-danger review-error" role="alert"><twig:Icon name="alert-triangle" />{{ review_error }}</p>
+                {% endif %}
+                <twig:ReviewForm
+                    action="{{ path('app_booking_review', {reference: booking.reference}) }}"
+                    token="{{ 'review-booking-' ~ booking.id }}"
+                    target="{{ trip.driver.publicName }}"
+                    :rating="review_draft ? review_draft.rating : null"
+                    :comment="review_draft ? review_draft.comment : null"
+                />
+            {% else %}
+                <p class="muted review-closed">Le délai de 14 jours pour laisser un avis est passé.</p>
+            {% endif %}
+        </section>
+    {% endif %}
 {% endblock %}

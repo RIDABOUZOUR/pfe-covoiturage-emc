@@ -17,12 +17,18 @@ use App\Domain\Money\Dh;
 use App\Domain\Payment\CardDetails;
 use App\Domain\Payment\InvalidCard;
 use App\Domain\Payment\PaymentDeclined;
+use App\Domain\Review\ReviewData;
+use App\Domain\Review\ReviewDirection;
+use App\Domain\Review\ReviewPolicy;
+use App\Domain\Review\ReviewRefused;
+use App\Domain\Review\SubmitReview;
 use App\Domain\Trip\PortionQuoter;
 use App\Domain\Trip\TripStatus;
 use App\Entity\Booking;
 use App\Entity\Trip;
 use App\Entity\User;
 use App\Repository\BookingRepository;
+use App\Repository\ReviewRepository;
 use App\Security\Voter\BookingVoter;
 use Psr\Clock\ClockInterface;
 use Symfony\Bridge\Doctrine\Attribute\MapEntity;
@@ -52,6 +58,8 @@ final class BookingController extends AbstractController
         private readonly ClockInterface $clock,
         private readonly RefundPolicy $refundPolicy,
         private readonly WorkflowInterface $bookingStateMachine,
+        private readonly ReviewPolicy $reviewPolicy,
+        private readonly ReviewRepository $reviews,
     ) {
     }
 
@@ -72,10 +80,18 @@ final class BookingController extends AbstractController
 
         $pages = max(1, (int) ceil($bookings->countHistoryForPassenger($user, $now) / self::PER_PAGE));
         $page = min($pages, max(1, $request->query->getInt('page', 1)));
+        $history = $bookings->findHistoryForPassenger($user, $now, $page, self::PER_PAGE);
+        $reviews = $this->reviews->findForBookings($history);
+        $reviewable = [];
+        foreach ($history as $booking) {
+            $reviewable[(int) $booking->getId()] = !isset($reviews[(int) $booking->getId()][ReviewDirection::PassengerToDriver->value])
+                && $this->reviewPolicy->allows($user, $booking, ReviewDirection::PassengerToDriver, $now);
+        }
 
         return $this->render('booking/index.html.twig', [
             'tab' => 'history',
-            'bookings' => $bookings->findHistoryForPassenger($user, $now, $page, self::PER_PAGE),
+            'bookings' => $history,
+            'reviewable' => $reviewable,
             'page' => $page,
             'pages' => $pages,
         ]);
@@ -121,9 +137,47 @@ final class BookingController extends AbstractController
 
     #[Route('/reservations/{reference}', name: 'app_booking_show', requirements: ['reference' => 'CV-[A-Z0-9]{8}'], methods: ['GET'])]
     #[IsGranted(BookingVoter::VIEW, 'booking')]
-    public function show(#[MapEntity(mapping: ['reference' => 'reference'])] Booking $booking): Response
+    public function show(#[MapEntity(mapping: ['reference' => 'reference'])] Booking $booking, #[CurrentUser] User $user): Response
     {
-        return $this->render('booking/show.html.twig', ['booking' => $booking, 'cancel_quote' => $this->cancelQuote($booking)]);
+        return $this->renderShow($booking, $user);
+    }
+
+    /**
+     * US-24 : le passager note le conducteur, une fois la réservation effectuée, dans les 14 jours.
+     */
+    #[Route('/reservations/{reference}/avis', name: 'app_booking_review', requirements: ['reference' => 'CV-[A-Z0-9]{8}'], methods: ['POST'])]
+    #[IsGranted(BookingVoter::VIEW, 'booking')]
+    public function review(#[MapEntity(mapping: ['reference' => 'reference'])] Booking $booking, Request $request, SubmitReview $submitReview, #[CurrentUser] User $user): Response
+    {
+        $input = $request->getPayload();
+        $data = new ReviewData($input->has('note') ? $input->getInt('note') : null, $input->getString('commentaire'));
+        if (!$this->isCsrfTokenValid('review-booking-'.$booking->getId(), $input->getString('_token'))) {
+            return $this->renderShow($booking, $user, $data, 'Le formulaire a expiré. Vérifiez votre avis et publiez-le à nouveau.');
+        }
+
+        try {
+            $submitReview($user, $booking, ReviewDirection::PassengerToDriver, $data);
+        } catch (ReviewRefused $e) {
+            return $this->renderShow($booking, $user, $data, $e->getMessage());
+        }
+        $this->addFlash('success', 'Merci, votre avis est publié.');
+
+        return $this->redirectToRoute('app_booking_show', ['reference' => $booking->getReference()]);
+    }
+
+    private function renderShow(Booking $booking, User $user, ?ReviewData $draft = null, ?string $reviewError = null): Response
+    {
+        $myReview = $this->reviews->findOneFor($booking, ReviewDirection::PassengerToDriver);
+
+        return $this->render('booking/show.html.twig', [
+            'booking' => $booking,
+            'cancel_quote' => $this->cancelQuote($booking),
+            'my_review' => $myReview,
+            'can_review' => null === $myReview && $this->reviewPolicy->allows($user, $booking, ReviewDirection::PassengerToDriver, $this->clock->now()),
+            'review_deadline' => $this->reviewPolicy->deadline($booking),
+            'review_draft' => $draft,
+            'review_error' => $reviewError,
+        ], new Response(status: null === $reviewError ? Response::HTTP_OK : Response::HTTP_UNPROCESSABLE_ENTITY));
     }
 
     /**

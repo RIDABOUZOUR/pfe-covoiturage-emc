@@ -1,9 +1,9 @@
 {#
     Une réservation dans « Mes réservations » (US-21) : la montée, la portion, les places, le prix payé, l'état
     vu par le passager et le remboursement éventuel. Même mise en page qu'une ligne de trajet.
-    Props : booking.
+    Props : booking ; reviewable (US-24) affiche « Laisser un avis ».
 #}
-{% props booking %}
+{% props booking, reviewable = false %}
 {% set boarding = booking.fromStop %}
 {% set state = booking_state(booking) %}
 <li{{ attributes.defaults({class: 'booking trip-row', 'data-booking': booking.reference}) }}>
@@ -27,6 +27,9 @@
         <span class="trip-state booking-state" data-state="{{ state }}">{{ state }}</span>
         {% if booking.refundCents is not null %}
             <span class="booking-refund">Remboursé {{ booking.refundCents|dh }}</span>
+        {% endif %}
+        {% if reviewable %}
+            <a class="btn btn-secondary btn-sm review-link" href="{{ path('app_booking_show', {reference: booking.reference}) }}#review-title"><twig:Icon name="star" size="16" />Laisser un avis</a>
         {% endif %}
     </div>
 </li>

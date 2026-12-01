@@ -1,0 +1,33 @@
+{% extends 'base.html.twig' %}
+
+{% block title %}Noter {{ booking.passenger.publicName }} · {{ parent() }}{% endblock %}
+
+{% block body %}
+    <a class="back-link" href="{{ path('app_driver_trip_show', {id: trip.id}) }}"><twig:Icon name="arrow-left" size="16" />Retour au trajet</a>
+
+    <div class="form-panel review-panel">
+        <h1>Noter {{ booking.passenger.publicName }}</h1>
+        <p class="muted">{{ booking.portion }}, {{ booking.seats }} {{ booking.seats > 1 ? 'places' : 'place' }}, le {{ trip.departureAt|format_datetime(pattern: 'EEEE d MMMM yyyy', locale: 'fr') }}.</p>
+
+        {% if error %}
+            <p class="notice notice-danger review-error" role="alert"><twig:Icon name="alert-triangle" />{{ error }}</p>
+        {% endif %}
+
+        {% if existing %}
+            <div class="review my-review">
+                <twig:Stars :rating="existing.rating" />
+                {% if existing.comment %}<p class="review-comment">{{ existing.comment }}</p>{% endif %}
+                <p class="help-text">Publié le {{ existing.createdAt|format_datetime(pattern: 'd MMMM yyyy', locale: 'fr') }}.</p>
+            </div>
+        {% elseif can_review %}
+            <p class="muted">Aidez les autres conducteurs : notez ce passager avant le {{ deadline|format_datetime(pattern: 'd MMMM yyyy', locale: 'fr') }}.</p>
+            <twig:ReviewForm
+                action="{{ path('app_driver_review', {id: trip.id, reference: booking.reference}) }}"
+                token="{{ 'review-passenger-' ~ booking.id }}"
+                target="{{ booking.passenger.publicName }}"
+                :rating="draft.rating"
+                :comment="draft.comment"
+            />
+        {% endif %}
+    </div>
+{% endblock %}

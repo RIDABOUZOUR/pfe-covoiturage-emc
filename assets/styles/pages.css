@@ -673,3 +673,75 @@
 .cancel-booking-link {
     margin-top: var(--space-4);
 }
+
+/* Avis (US-24, US-25). */
+.stars {
+    display: inline-flex;
+    gap: 0.05em;
+    color: var(--color-line-strong);
+    line-height: 1;
+}
+
+.stars .is-on,
+.rating-star {
+    color: var(--color-saffron);
+}
+
+.review-panel {
+    margin-top: var(--space-5);
+    max-width: 40rem;
+}
+
+.review-comment {
+    margin: var(--space-2) 0;
+    white-space: pre-line;
+}
+
+.star-input {
+    margin: 0 0 var(--space-4);
+    padding: 0;
+    border: 0;
+}
+
+.star-input legend {
+    margin-bottom: var(--space-2);
+    font-weight: 600;
+}
+
+.star-input-options {
+    display: inline-flex;
+    gap: var(--space-1);
+}
+
+.star-input-options input {
+    position: absolute;
+    opacity: 0;
+    width: 1px;
+    height: 1px;
+}
+
+.star-input-options label {
+    cursor: pointer;
+    font-size: 2rem;
+    line-height: 1;
+    color: var(--color-line-strong);
+}
+
+/* Les étoiles jusqu'à la note choisie s'allument ; celles après restent éteintes. */
+.star-input-options:has(input:checked) label {
+    color: var(--color-saffron);
+}
+
+.star-input-options input:checked ~ input + label {
+    color: var(--color-line-strong);
+}
+
+.star-input-options input:focus-visible + label {
+    outline: 3px solid var(--color-focus);
+    outline-offset: 2px;
+    border-radius: var(--radius-sm);
+}
+
+.passenger-review {
+    white-space: nowrap;
+}

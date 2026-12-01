@@ -1,0 +1,10 @@
+{#
+    Note moyenne d'un conducteur, d'après les avis de ses passagers (US-24) : « ★ 4,5 (12 avis) », ou « Pas encore d'avis ».
+    <twig:DriverRating :rating="ratings[driver.id] ?? null" />, rating étant {average, count} de ReviewRepository::driverRatings().
+#}
+{% props rating = null %}
+{% if rating %}
+    <span{{ attributes.defaults({class: 'rating', title: 'Note moyenne comme conducteur'}) }}><span class="rating-star" aria-hidden="true">★</span> <span class="visually-hidden">Note moyenne </span>{{ rating.average|number_format(1, ',', ' ') }}<span class="visually-hidden"> sur 5</span> ({{ rating.count }} avis)</span>
+{% else %}
+    <span{{ attributes.defaults({class: 'rating'}) }}>Pas encore d'avis</span>
+{% endif %}

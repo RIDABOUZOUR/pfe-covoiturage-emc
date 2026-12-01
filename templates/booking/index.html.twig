@@ -27,7 +27,7 @@
     {% else %}
         <ul class="bookings trip-list">
             {% for booking in bookings %}
-                <twig:BookingRow :booking="booking" />
+                <twig:BookingRow :booking="booking" :reviewable="reviewable[booking.id] ?? false" />
             {% endfor %}
         </ul>
     {% endif %}

@@ -1,0 +1,10 @@
+{#
+    Une note de 1 à 5 en étoiles, lue « 4 étoiles sur 5 » par un lecteur d'écran (US-24, US-25).
+    <twig:Stars :rating="review.rating" />
+#}
+{% props rating %}
+<span{{ attributes.defaults({class: 'stars', role: 'img', 'aria-label': rating ~ (rating > 1 ? ' étoiles' : ' étoile') ~ ' sur 5'}) }}>
+    {%- for i in 1..5 -%}
+        <span class="star{{ i <= rating ? ' is-on' : '' }}" aria-hidden="true">★</span>
+    {%- endfor -%}
+</span>

@@ -49,7 +49,7 @@
                                 <small class="itinerary">{{ match.trip.itinerary }}</small>
                                 <div class="trip-row-meta">
                                     <span class="free-seats"><twig:Icon name="users" size="16" />{{ quote.freeSeats }} {{ quote.freeSeats > 1 ? 'places restantes' : 'place restante' }}</span>
-                                    <span class="driver"><twig:Icon name="user" size="16" />avec {{ match.trip.driver.publicName }} · <span class="rating">Pas encore d'avis</span></span>
+                                    <span class="driver"><twig:Icon name="user" size="16" />avec {{ match.trip.driver.publicName }} · <twig:DriverRating :rating="ratings[match.trip.driver.id] ?? null" /></span>
                                 </div>
                             </div>
                             <div class="trip-row-side">

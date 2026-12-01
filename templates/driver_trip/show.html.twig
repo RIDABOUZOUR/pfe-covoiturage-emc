@@ -89,6 +89,7 @@
                             <th scope="col">Places</th>
                             <th scope="col">Téléphone</th>
                             <th scope="col">Référence</th>
+                            {% if show_reviews %}<th scope="col">Votre avis</th>{% endif %}
                         </tr>
                     </thead>
                     <tbody>
@@ -99,6 +100,17 @@
                                 <td class="passenger-seats">{{ booking.seats }}</td>
                                 <td class="passenger-phone"><a href="tel:{{ booking.passenger.phone }}">{{ booking.passenger.phone }}</a></td>
                                 <td><span class="plate">{{ booking.reference }}</span></td>
+                                {% if show_reviews %}
+                                    <td class="passenger-review">
+                                        {%- if my_reviews[booking.id] -%}
+                                            <twig:Stars :rating="my_reviews[booking.id].rating" />
+                                        {%- elseif reviewable[booking.id] -%}
+                                            <a class="btn btn-secondary btn-sm" href="{{ path('app_driver_review', {id: trip.id, reference: booking.reference}) }}"><twig:Icon name="star" size="16" />Noter<span class="visually-hidden"> {{ booking.passenger.publicName }}</span></a>
+                                        {%- else -%}
+                                            <span class="muted">—</span>
+                                        {%- endif -%}
+                                    </td>
+                                {% endif %}
                             </tr>
                         {% endfor %}
                     </tbody>

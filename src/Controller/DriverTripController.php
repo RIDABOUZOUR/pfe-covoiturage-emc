@@ -2,6 +2,11 @@
 
 namespace App\Controller;
 
+use App\Domain\Review\ReviewData;
+use App\Domain\Review\ReviewDirection;
+use App\Domain\Review\ReviewPolicy;
+use App\Domain\Review\ReviewRefused;
+use App\Domain\Review\SubmitReview;
 use App\Domain\Trip\CancelTrip;
 use App\Domain\Trip\CancelTripData;
 use App\Domain\Trip\EditTrip;
@@ -11,14 +16,17 @@ use App\Domain\Trip\TripData;
 use App\Domain\Trip\TripNotCancellable;
 use App\Domain\Trip\TripNotEditable;
 use App\Domain\Trip\VehicleNotAvailable;
+use App\Entity\Booking;
 use App\Entity\Trip;
 use App\Entity\User;
 use App\Form\CancelTripType;
 use App\Form\TripType;
 use App\Repository\BookingRepository;
+use App\Repository\ReviewRepository;
 use App\Repository\TripRepository;
 use App\Security\Voter\TripVoter;
 use Psr\Clock\ClockInterface;
+use Symfony\Bridge\Doctrine\Attribute\MapEntity;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
 use Symfony\Component\Form\FormError;
 use Symfony\Component\HttpFoundation\Request;
@@ -63,12 +71,75 @@ final class DriverTripController extends AbstractController
 
     #[Route('/{id}', name: 'app_driver_trip_show', requirements: ['id' => '\d+'], methods: ['GET'])]
     #[IsGranted(TripVoter::MANAGE, 'trip')]
-    public function show(Trip $trip, BookingRepository $bookings): Response
+    public function show(Trip $trip, BookingRepository $bookings, ReviewRepository $reviews, ReviewPolicy $reviewPolicy, ClockInterface $clock, #[CurrentUser] User $user): Response
     {
+        $passengers = $bookings->findPassengersForTrip($trip);
+        $given = $reviews->findForBookings($passengers);
+        $myReviews = [];
+        $reviewable = [];
+        foreach ($passengers as $booking) {
+            $id = (int) $booking->getId();
+            $myReviews[$id] = $given[$id][ReviewDirection::DriverToPassenger->value] ?? null;
+            $reviewable[$id] = null === $myReviews[$id] && $reviewPolicy->allows($user, $booking, ReviewDirection::DriverToPassenger, $clock->now());
+        }
+
         return $this->render('driver_trip/show.html.twig', [
             'trip' => $trip,
-            'bookings' => $bookings->findConfirmedForTrip($trip),
+            'bookings' => $passengers,
+            'my_reviews' => $myReviews,
+            'reviewable' => $reviewable,
+            'show_reviews' => [] !== array_filter($myReviews) || \in_array(true, $reviewable, true),
         ]);
+    }
+
+    /**
+     * US-25 : le conducteur note un passager de son trajet effectué, dans les 14 jours.
+     */
+    #[Route('/{id}/passagers/{reference}/avis', name: 'app_driver_review', requirements: ['id' => '\d+', 'reference' => 'CV-[A-Z0-9]{8}'], methods: ['GET', 'POST'])]
+    #[IsGranted(TripVoter::MANAGE, 'trip')]
+    public function review(Trip $trip, #[MapEntity(mapping: ['reference' => 'reference'])] Booking $booking, Request $request, SubmitReview $submitReview, ReviewRepository $reviews, ReviewPolicy $reviewPolicy, ClockInterface $clock, #[CurrentUser] User $user): Response
+    {
+        if ($booking->getTrip() !== $trip) {
+            throw $this->createNotFoundException('Cette réservation n\'est pas sur ce trajet.');
+        }
+
+        $error = null;
+        $data = new ReviewData();
+        if ($request->isMethod('POST')) {
+            $input = $request->getPayload();
+            $data = new ReviewData($input->has('note') ? $input->getInt('note') : null, $input->getString('commentaire'));
+            if (!$this->isCsrfTokenValid('review-passenger-'.$booking->getId(), $input->getString('_token'))) {
+                $error = 'Le formulaire a expiré. Vérifiez votre avis et publiez-le à nouveau.';
+            } else {
+                try {
+                    $submitReview($user, $booking, ReviewDirection::DriverToPassenger, $data);
+                    $this->addFlash('success', \sprintf('Merci, votre avis sur %s est publié.', $booking->getPassenger()->getPublicName()));
+
+                    return $this->redirectToRoute('app_driver_trip_show', ['id' => $trip->getId()]);
+                } catch (ReviewRefused $e) {
+                    $error = $e->getMessage();
+                }
+            }
+        }
+
+        $existing = $reviews->findOneFor($booking, ReviewDirection::DriverToPassenger);
+        if (null === $error && null === $existing) {
+            try {
+                $reviewPolicy->check($user, $booking, ReviewDirection::DriverToPassenger, $clock->now());
+            } catch (ReviewRefused $e) {
+                $error = $e->getMessage();
+            }
+        }
+
+        return $this->render('driver_trip/review.html.twig', [
+            'trip' => $trip,
+            'booking' => $booking,
+            'existing' => $existing,
+            'can_review' => null === $existing && $reviewPolicy->allows($user, $booking, ReviewDirection::DriverToPassenger, $clock->now()),
+            'deadline' => $reviewPolicy->deadline($booking),
+            'draft' => $data,
+            'error' => $error,
+        ], new Response(status: null === $error ? Response::HTTP_OK : Response::HTTP_UNPROCESSABLE_ENTITY));
     }
 
     /**
