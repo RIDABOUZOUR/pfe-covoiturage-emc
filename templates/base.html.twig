@@ -29,6 +29,7 @@
                     {% endif %}
                     {% if is_granted('IS_DRIVER') %}
                         <span>Conducteur</span>
+                        <a href="{{ path('app_trip_new') }}">Publier un trajet</a>
                         <a href="{{ path('app_vehicle_index') }}">Mes véhicules</a>
                     {% else %}
                         <a href="{{ path('app_vehicle_new') }}">Devenir conducteur</a>

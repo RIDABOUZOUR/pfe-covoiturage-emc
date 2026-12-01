@@ -9,4 +9,26 @@
     {% else %}
         <p>Trouvez un trajet entre les villes de la région, ou proposez le vôtre.</p>
     {% endif %}
+
+    <section aria-labelledby="upcoming-trips">
+        <h2 id="upcoming-trips">Prochains trajets</h2>
+        {% if trips is empty %}
+            <p>Aucun trajet à venir pour le moment.</p>
+        {% else %}
+            <ul class="trips">
+                {% for trip in trips %}
+                    <li class="trip" data-trip="{{ trip.id }}">
+                        <strong>{{ trip.origin.city.name }} → {{ trip.destination.city.name }}</strong>
+                        {% if trip.stops|length > 2 %}
+                            <span>via {{ trip.stops|slice(1, trip.stops|length - 2)|map(s => s.city.name)|join(', ') }}</span>
+                        {% endif %}
+                        <span>le {{ trip.departureAt|format_datetime(pattern: 'EEEE d MMMM à HH:mm', locale: 'fr') }}</span>
+                        <span>{{ trip.totalSeats }} {{ trip.totalSeats > 1 ? 'places' : 'place' }}</span>
+                        <span>{{ (trip.fullPriceCents / 100)|format_currency('MAD', locale: 'fr_MA') }} le trajet complet</span>
+                        <span>avec {{ trip.driver.firstName }}</span>
+                    </li>
+                {% endfor %}
+            </ul>
+        {% endif %}
+    </section>
 {% endblock %}
