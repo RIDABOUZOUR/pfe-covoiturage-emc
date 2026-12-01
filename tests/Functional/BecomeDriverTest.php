@@ -53,10 +53,11 @@ final class BecomeDriverTest extends WebTestCase
 
         $this->submitVehicle(['plate' => '12345 a 6']);
 
-        self::assertResponseRedirects('/');
+        self::assertResponseRedirects('/vehicules');
         $this->client->followRedirect();
         self::assertSelectorTextContains('[role=status]', 'Véhicule enregistré : vous êtes maintenant conducteur.');
         self::assertSelectorTextContains('header', 'Conducteur');
+        $this->client->request('GET', '/');
         self::assertSelectorTextContains('main', 'Vous êtes passager et conducteur.');
         self::assertSame(['ROLE_USER'], $this->reload('amina@example.ma')->getRoles(), 'Aucun rôle n\'est ajouté.');
     }

@@ -4,10 +4,15 @@ namespace App\Controller;
 
 use App\Domain\Fleet\PlateAlreadyRegistered;
 use App\Domain\Fleet\RegisterVehicle;
+use App\Domain\Fleet\SeatsBelowUpcomingOffer;
+use App\Domain\Fleet\UpdateVehicle;
 use App\Domain\Fleet\VehicleData;
 use App\Entity\User;
+use App\Entity\Vehicle;
 use App\Form\VehicleType;
+use App\Repository\VehicleRepository;
 use App\Security\Voter\DriverVoter;
+use App\Security\Voter\VehicleVoter;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
 use Symfony\Component\Form\FormError;
 use Symfony\Component\HttpFoundation\Request;
@@ -20,6 +25,15 @@ use Symfony\Component\Security\Http\Attribute\IsGranted;
 #[Route('/vehicules')]
 final class VehicleController extends AbstractController
 {
+    /**
+     * US-07 : je ne vois que mes propres véhicules.
+     */
+    #[Route('', name: 'app_vehicle_index', methods: ['GET'])]
+    public function index(VehicleRepository $vehicles, #[CurrentUser] User $user): Response
+    {
+        return $this->render('vehicle/index.html.twig', ['vehicles' => $vehicles->findByOwner($user)]);
+    }
+
     /**
      * US-03 : enregistrer un véhicule ; le premier fait du compte un conducteur.
      */
@@ -40,12 +54,39 @@ final class VehicleController extends AbstractController
                     ? 'Véhicule enregistré.'
                     : 'Véhicule enregistré : vous êtes maintenant conducteur.');
 
-                return $this->redirectToRoute('app_home');
+                return $this->redirectToRoute('app_vehicle_index');
             } catch (PlateAlreadyRegistered) {
                 $form->get('plate')->addError(new FormError('Cette immatriculation est déjà enregistrée.'));
             }
         }
 
         return $this->render('vehicle/new.html.twig', ['form' => $form]);
+    }
+
+    /**
+     * US-07 : je ne modifie que mes propres véhicules (403 sinon).
+     */
+    #[Route('/{id}/modifier', name: 'app_vehicle_edit', requirements: ['id' => '\d+'], methods: ['GET', 'POST'])]
+    #[IsGranted(VehicleVoter::EDIT, 'vehicle')]
+    public function edit(Vehicle $vehicle, Request $request, UpdateVehicle $updateVehicle): Response
+    {
+        $data = VehicleData::fromVehicle($vehicle);
+        $form = $this->createForm(VehicleType::class, $data);
+        $form->handleRequest($request);
+
+        if ($form->isSubmitted() && $form->isValid()) {
+            try {
+                $updateVehicle($vehicle, $data);
+                $this->addFlash('success', 'Véhicule modifié.');
+
+                return $this->redirectToRoute('app_vehicle_index');
+            } catch (PlateAlreadyRegistered) {
+                $form->get('plate')->addError(new FormError('Cette immatriculation est déjà enregistrée.'));
+            } catch (SeatsBelowUpcomingOffer $e) {
+                $form->get('seats')->addError(new FormError($e->getMessage()));
+            }
+        }
+
+        return $this->render('vehicle/edit.html.twig', ['form' => $form, 'vehicle' => $vehicle]);
     }
 }

@@ -2,11 +2,12 @@
 
 namespace App\Domain\Fleet;
 
+use App\Entity\Vehicle;
 use Symfony\Component\Validator\Constraints as Assert;
 use Symfony\Component\Validator\Context\ExecutionContextInterface;
 
 /**
- * Données saisies pour enregistrer un véhicule (US-03, règles de création d'US-07).
+ * Données saisies pour enregistrer (US-03) ou modifier (US-07) un véhicule.
  */
 final class VehicleData
 {
@@ -28,6 +29,19 @@ final class VehicleData
     #[Assert\NotNull(message: 'Veuillez indiquer le nombre de places passagers.')]
     #[Assert\Range(notInRangeMessage: 'Un véhicule offre de {{ min }} à {{ max }} places passagers.', min: 1, max: 8)]
     public ?int $seats = null;
+
+    /** Pré-remplit le formulaire de modification sans toucher à l'entité avant validation. */
+    public static function fromVehicle(Vehicle $vehicle): self
+    {
+        $data = new self();
+        $data->brand = $vehicle->getBrand();
+        $data->model = $vehicle->getModel();
+        $data->color = $vehicle->getColor();
+        $data->plate = $vehicle->getPlate();
+        $data->seats = $vehicle->getSeats();
+
+        return $data;
+    }
 
     #[Assert\Callback]
     public function validatePlate(ExecutionContextInterface $context): void

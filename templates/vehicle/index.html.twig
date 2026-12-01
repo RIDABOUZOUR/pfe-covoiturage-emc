@@ -1,0 +1,38 @@
+{% extends 'base.html.twig' %}
+
+{% block title %}Mes véhicules · {{ parent() }}{% endblock %}
+
+{% block body %}
+    <h1>Mes véhicules</h1>
+
+    {% if vehicles is empty %}
+        <p>Vous n'avez encore aucun véhicule. Enregistrez-en un pour devenir conducteur.</p>
+    {% else %}
+        <table>
+            <thead>
+                <tr>
+                    <th scope="col">Véhicule</th>
+                    <th scope="col">Couleur</th>
+                    <th scope="col">Immatriculation</th>
+                    <th scope="col">Places passagers</th>
+                    <th scope="col"><span class="visually-hidden">Actions</span></th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for vehicle in vehicles %}
+                    <tr data-vehicle="{{ vehicle.id }}">
+                        <td>{{ vehicle.brand }} {{ vehicle.model }}</td>
+                        <td>{{ vehicle.color }}</td>
+                        <td>{{ vehicle.plate }}</td>
+                        <td>{{ vehicle.seats }}</td>
+                        <td>
+                            <a href="{{ path('app_vehicle_edit', {id: vehicle.id}) }}">Modifier</a>
+                        </td>
+                    </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    {% endif %}
+
+    <p><a href="{{ path('app_vehicle_new') }}">Ajouter un véhicule</a></p>
+{% endblock %}

@@ -38,4 +38,14 @@ class VehicleRepository extends ServiceEntityRepository
     {
         return $this->findOneBy(['plate' => $plate]);
     }
+
+    /**
+     * « Mes véhicules » : uniquement ceux du propriétaire (US-07).
+     *
+     * @return list<Vehicle>
+     */
+    public function findByOwner(User $owner): array
+    {
+        return $this->findBy(['owner' => $owner], ['brand' => 'ASC', 'model' => 'ASC', 'id' => 'ASC']);
+    }
 }
