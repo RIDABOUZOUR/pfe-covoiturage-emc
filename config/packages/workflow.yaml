@@ -23,3 +23,32 @@ framework:
                 complete:
                     from: published
                     to: completed
+
+        # Cycle de vie d'une réservation (docs/diagrams/06-etats-reservation.drawio).
+        # Le statut est l'enum App\Domain\Booking\BookingStatus, lu et écrit par Booking::getStatus()/setStatus().
+        booking:
+            type: state_machine
+            marking_store:
+                type: method
+                property: status
+            supports:
+                - App\Entity\Booking
+            initial_marking: confirmed
+            places:
+                - confirmed
+                - cancelled_by_passenger
+                - cancelled_by_driver
+                - completed
+            transitions:
+                # US-12 : le conducteur annule le trajet, chaque réservation est remboursée à 100 %.
+                cancel_by_driver:
+                    from: confirmed
+                    to: cancelled_by_driver
+                # US-22 : annulation par le passager, selon le délai avant sa montée.
+                cancel_by_passenger:
+                    from: confirmed
+                    to: cancelled_by_passenger
+                # US-23 : clôture du trajet.
+                complete:
+                    from: confirmed
+                    to: completed

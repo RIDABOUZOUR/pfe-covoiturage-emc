@@ -109,4 +109,16 @@ class TripSegment
     {
         return $this->capacity - $this->seatsBooked;
     }
+
+    /**
+     * US-15 : occupe des places sur ce tronçon. Appelé sous verrou du trajet ; le CHECK chk_segment_seats
+     * reste le dernier filet si une écriture contournait ce contrôle.
+     */
+    public function reserve(int $seats): void
+    {
+        if ($seats < 1 || $seats > $this->getFreeSeats()) {
+            throw new \LogicException(\sprintf('Tronçon %d : %d place(s) demandée(s), %d libre(s).', $this->position, $seats, $this->getFreeSeats()));
+        }
+        $this->seatsBooked += $seats;
+    }
 }
