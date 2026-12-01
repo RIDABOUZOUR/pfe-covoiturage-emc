@@ -28,13 +28,19 @@ final class SuggestPricesTest extends TestCase
         self::assertSame(['Agadir>Essaouira', 'Essaouira>Safi'], $router->asked);
     }
 
-    public function testUnTronconEnPanneOuSansItineraireVautNullSansBloquerLesAutres(): void
+    public function testUnTronconEnPanneOuSansItineraireEstEstimeSansBloquerLesAutres(): void
     {
+        // US-30 (remplace la règle d'US-28) : estimé à vol d'oiseau × 1,3, sans durée, au lieu de null.
         $router = $this->router(['Agadir>Essaouira' => new RoutingUnavailable(), 'Essaouira>Safi' => null, 'Safi>Casablanca' => new RouteLeg(250_000, 9_000)]);
+        $cities = [self::city('Agadir', '30.4278', '-9.5981'), self::city('Essaouira', '31.5085', '-9.7595'), self::city('Safi', '32.2994', '-9.2372'), self::city('Casablanca')];
 
-        $prices = new SuggestPrices(new RoutePlanner($router), new PriceSuggester())([self::city('Agadir'), self::city('Essaouira'), self::city('Safi'), self::city('Casablanca')]);
+        $prices = new SuggestPrices(new RoutePlanner($router), new PriceSuggester())($cities);
 
-        self::assertEquals([null, null, new SuggestedPrice(17_500, 250_000, 9_000)], $prices);
+        self::assertEquals([
+            new SuggestedPrice(11_500, 157_495, null, true),
+            new SuggestedPrice(9_500, 131_068, null, true),
+            new SuggestedPrice(17_500, 250_000, 9_000),
+        ], $prices);
     }
 
     public function testUneVilleSansPositionDonneNullSansDemande(): void
@@ -49,12 +55,12 @@ final class SuggestPricesTest extends TestCase
         self::assertSame([], $router->asked);
     }
 
-    private static function city(string $name): City
+    private static function city(string $name, string $latitude = '30.000000', string $longitude = '-9.000000'): City
     {
         $city = new City();
         $city->setName($name);
-        $city->setLatitude('30.000000');
-        $city->setLongitude('-9.000000');
+        $city->setLatitude($latitude);
+        $city->setLongitude($longitude);
 
         return $city;
     }

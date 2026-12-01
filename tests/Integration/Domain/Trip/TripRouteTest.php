@@ -45,9 +45,9 @@ final class TripRouteTest extends KernelTestCase
         static::mockTime('2026-12-01 10:00:00+00:00');
         $this->driver = UserFactory::createOne();
         $this->vehicle = VehicleFactory::createOne(['owner' => $this->driver, 'seats' => 4]);
-        $this->agadir = CityFactory::createOne(['name' => 'Agadir']);
-        $this->essaouira = CityFactory::createOne(['name' => 'Essaouira']);
-        $this->safi = CityFactory::createOne(['name' => 'Safi']);
+        $this->agadir = CityFactory::createOne(['name' => 'Agadir', 'latitude' => '30.427800', 'longitude' => '-9.598100']);
+        $this->essaouira = CityFactory::createOne(['name' => 'Essaouira', 'latitude' => '31.508500', 'longitude' => '-9.759500']);
+        $this->safi = CityFactory::createOne(['name' => 'Safi', 'latitude' => '32.299400', 'longitude' => '-9.237200']);
     }
 
     public function testLaPublicationEnregistreDistanceEtDureeDuTrajetEtDeChaqueTroncon(): void
@@ -68,26 +68,40 @@ final class TripRouteTest extends KernelTestCase
         self::assertSame([10_000, 10_000], array_map(static fn ($s): int => $s->getPriceCents(), $trip->getSegments()));
     }
 
-    public function testSiUnTronconNePeutPasEtreCalculeLeTrajetEstPublieSansDistance(): void
+    public function testUnTronconSansItineraireEstEstimeEtLeTrajetMarqueEstime(): void
     {
-        $this->routes(['Agadir>Essaouira' => new RouteLeg(173_000, 7_500)]);
+        // US-30 (remplace la règle d'US-28) : Essaouira → Safi estimé à vol d'oiseau × 1,3 au lieu de rester vide.
+        $this->routes(['Agadir>Essaouira' => new RouteLeg(173_000, 7_500, [[-9.6, 30.4], [-9.8, 31.5]])]);
 
         $trip = $this->reload($this->publish([$this->agadir, $this->essaouira, $this->safi]));
 
-        self::assertNull($trip->getDistanceM());
-        self::assertNull($trip->getDurationS());
-        self::assertNull($trip->getRouteGeometry());
-        self::assertSame([null, null], array_map(static fn ($s): ?int => $s->getDistanceM(), $trip->getSegments()));
+        self::assertSame(173_000 + 131_068, $trip->getDistanceM());
+        self::assertTrue($trip->isDistanceEstimated());
+        self::assertNull($trip->getDurationS(), 'Pas de durée sur une distance estimée.');
+        self::assertNull($trip->getRouteGeometry(), 'Pas de tracé : la carte relie les étapes en ligne droite.');
+        self::assertSame([173_000, 131_068], array_map(static fn ($s): ?int => $s->getDistanceM(), $trip->getSegments()));
+        self::assertSame([false, true], array_map(static fn ($s): bool => $s->isDistanceEstimated(), $trip->getSegments()));
     }
 
-    public function testUnServiceEnPanneNEmpechePasLaPublication(): void
+    public function testUnServiceEnPanneNEmpechePasLaPublicationEtDonneUneEstimation(): void
     {
         self::getContainer()->set(Router::class, new StubRouter(down: true));
 
         $trip = $this->reload($this->publish([$this->agadir, $this->essaouira]));
 
         self::assertNotNull($trip->getId());
-        self::assertNull($trip->getDistanceM());
+        self::assertSame(157_495, $trip->getDistanceM());
+        self::assertTrue($trip->isDistanceEstimated());
+    }
+
+    public function testUnItineraireRoutierNEstPasMarqueEstime(): void
+    {
+        $this->routes(['Agadir>Essaouira' => new RouteLeg(173_000, 7_500)]);
+
+        $trip = $this->reload($this->publish([$this->agadir, $this->essaouira]));
+
+        self::assertFalse($trip->isDistanceEstimated());
+        self::assertFalse($trip->getSegments()[0]->isDistanceEstimated());
     }
 
     public function testModifierLesEtapesRecalculeLaDistance(): void
@@ -108,16 +122,19 @@ final class TripRouteTest extends KernelTestCase
         self::assertSame(['Agadir>Essaouira', 'Agadir>Safi'], $router->asked);
     }
 
-    public function testUneModificationQuiNePeutPasEtreCalculeeEffaceLAncienneDistance(): void
+    public function testUneModificationSansItineraireRemplaceLaDistanceParUneEstimation(): void
     {
         $this->routes(['Agadir>Essaouira' => new RouteLeg(173_000, 7_500)]);
         $trip = $this->publish([$this->agadir, $this->essaouira]);
 
         $data = TripData::fromTrip($trip);
-        $data->stops[1]->city = $this->safi; // Agadir → Safi : pas d'itinéraire
+        $data->stops[1]->city = $this->safi; // Agadir → Safi : pas d'itinéraire, donc estimé
         self::getContainer()->get(EditTrip::class)($this->driver, $trip, $data);
 
-        self::assertNull($this->reload($trip)->getDistanceM(), 'Une distance qui ne correspond plus aux étapes ne doit pas rester.');
+        $trip = $this->reload($trip);
+        self::assertNotSame(173_000, $trip->getDistanceM(), 'Une distance qui ne correspond plus aux étapes ne doit pas rester.');
+        self::assertTrue($trip->isDistanceEstimated());
+        self::assertNull($trip->getDurationS());
     }
 
     public function testUnDecalageDHoraireSurUnTrajetReserveNeRecalculeRien(): void

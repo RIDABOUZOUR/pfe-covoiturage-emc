@@ -4,8 +4,10 @@ namespace App\Tests\Integration\Infrastructure;
 
 use App\Domain\Geography\GeoPoint;
 use App\Domain\Routing\RouteLeg;
+use App\Domain\Routing\RoutePlanner;
 use App\Domain\Routing\Router;
 use App\Domain\Routing\RoutingUnavailable;
+use App\Entity\City;
 use App\Infrastructure\Routing\CachedRouter;
 use App\Repository\RouteCacheRepository;
 use Psr\Clock\ClockInterface;
@@ -103,6 +105,22 @@ final class CachedRouterTest extends KernelTestCase
         self::assertSame(2, $inner->calls);
     }
 
+    public function testUneEstimationNEstJamaisConserveeEtOsrmEstRedemande(): void
+    {
+        // US-30 : l'estimation est faite au-dessus du cache ; quand OSRM revient, le vrai itinéraire est demandé.
+        $inner = $this->inner(static fn (): RouteLeg => throw new RoutingUnavailable());
+        $planner = new RoutePlanner($this->router($inner));
+        $cities = [self::city('Agadir', '30.427800', '-9.598100'), self::city('Essaouira', '31.508500', '-9.759500')];
+
+        $first = $planner->legs($cities);
+        $second = $planner->legs($cities);
+
+        self::assertTrue($first[0]?->estimated);
+        self::assertTrue($second[0]?->estimated);
+        self::assertSame(2, $inner->calls);
+        self::assertNull(self::getContainer()->get(RouteCacheRepository::class)->findOneByKey('30.427800,-9.598100;31.508500,-9.759500'));
+    }
+
     public function testDeuxTronconsDifferentsSontEspacesDUneSeconde(): void
     {
         $router = $this->router($this->inner(static fn (): RouteLeg => new RouteLeg(1000, 60)));
@@ -151,5 +169,15 @@ final class CachedRouterTest extends KernelTestCase
     private static function essaouira(): GeoPoint
     {
         return new GeoPoint('31.5085', '-9.7695', 'Essaouira');
+    }
+
+    private static function city(string $name, string $latitude, string $longitude): City
+    {
+        $city = new City();
+        $city->setName($name);
+        $city->setLatitude($latitude);
+        $city->setLongitude($longitude);
+
+        return $city;
     }
 }

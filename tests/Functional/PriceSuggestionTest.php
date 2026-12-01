@@ -41,9 +41,9 @@ final class PriceSuggestionTest extends WebTestCase
         static::mockTime('2026-12-01 10:00:00+00:00');
         $this->driver = UserFactory::createOne();
         VehicleFactory::createOne(['owner' => $this->driver, 'seats' => 4]);
-        $this->agadir = CityFactory::createOne(['name' => 'Agadir']);
-        $this->essaouira = CityFactory::createOne(['name' => 'Essaouira']);
-        $this->safi = CityFactory::createOne(['name' => 'Safi']);
+        $this->agadir = CityFactory::createOne(['name' => 'Agadir', 'latitude' => '30.427800', 'longitude' => '-9.598100']);
+        $this->essaouira = CityFactory::createOne(['name' => 'Essaouira', 'latitude' => '31.508500', 'longitude' => '-9.759500']);
+        $this->safi = CityFactory::createOne(['name' => 'Safi', 'latitude' => '32.299400', 'longitude' => '-9.237200']);
     }
 
     public function testLeFormulaireDePublicationAfficheLeBouton(): void
@@ -74,13 +74,14 @@ final class PriceSuggestionTest extends WebTestCase
         self::assertTrue($data['complete']);
         self::assertSame(['Agadir>Essaouira', 'Essaouira>Safi'], $router->asked);
         self::assertSame([
-            ['priceCents' => 12_500, 'inputValue' => '125,00', 'label' => "Suggéré : 125,00\u{00A0}DH (173\u{00A0}km, 2\u{00A0}h\u{00A0}05)"],
-            ['priceCents' => 9_000, 'inputValue' => '90,00', 'label' => "Suggéré : 90,00\u{00A0}DH (128\u{00A0}km, 1\u{00A0}h\u{00A0}30)"],
+            ['priceCents' => 12_500, 'inputValue' => '125,00', 'estimated' => false, 'label' => "Suggéré : 125,00\u{00A0}DH (173\u{00A0}km, 2\u{00A0}h\u{00A0}05)"],
+            ['priceCents' => 9_000, 'inputValue' => '90,00', 'estimated' => false, 'label' => "Suggéré : 90,00\u{00A0}DH (128\u{00A0}km, 1\u{00A0}h\u{00A0}30)"],
         ], $data['segments']);
     }
 
-    public function testUnTronconSansItineraireVautNullAvecUnMessage(): void
+    public function testUnTronconSansItineraireEstEstimeAVolDOiseauEtSignale(): void
     {
+        // US-30 (remplace la règle d'US-28) : le tronçon n'est plus laissé sans suggestion.
         $this->stubRouter(new StubRouter(['Agadir>Essaouira' => new RouteLeg(173_000, 7_512)]));
         $token = $this->loginAsDriver();
 
@@ -88,11 +89,14 @@ final class PriceSuggestionTest extends WebTestCase
 
         self::assertResponseIsSuccessful();
         self::assertFalse($data['complete']);
-        self::assertNull($data['segments'][1]);
-        self::assertSame('Certains tronçons n\'ont pas pu être calculés : saisissez leur prix à la main.', $data['message']);
+        self::assertTrue($data['estimated']);
+        // Essaouira → Safi : 100,8 km à vol d'oiseau × 1,3 = 131 km, donc 95 DH.
+        self::assertSame(['priceCents' => 9_500, 'inputValue' => '95,00', 'estimated' => true, 'label' => "Suggéré : 95,00\u{00A0}DH (≈\u{00A0}131\u{00A0}km, estimation à vol d'oiseau)"], $data['segments'][1]);
+        self::assertFalse($data['segments'][0]['estimated']);
+        self::assertSame('Le calcul d\'itinéraire n\'a pas abouti : certains prix sont estimés à vol d\'oiseau. Vérifiez-les.', $data['message']);
     }
 
-    public function testUnServiceEnPanneLaisseSaisirLesPrixALaMain(): void
+    public function testUnServiceEnPanneDonneDesPrixEstimesSansBloquer(): void
     {
         $this->stubRouter(new StubRouter(down: true));
         $token = $this->loginAsDriver();
@@ -100,8 +104,9 @@ final class PriceSuggestionTest extends WebTestCase
         $data = $this->suggest([$this->agadir, $this->essaouira], $token);
 
         self::assertResponseIsSuccessful();
-        self::assertSame([null], $data['segments']);
-        self::assertSame('Le calcul d\'itinéraire ne répond pas. Saisissez les prix à la main.', $data['message']);
+        // Agadir → Essaouira : 121,1 km à vol d'oiseau × 1,3 = 157 km, donc 115 DH.
+        self::assertSame(11_500, $data['segments'][0]['priceCents']);
+        self::assertTrue($data['segments'][0]['estimated']);
     }
 
     public function testDesVillesEnDoubleInconnuesOuTropPeuNombreusesSontRefusees(): void

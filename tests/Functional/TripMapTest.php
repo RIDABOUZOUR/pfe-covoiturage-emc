@@ -60,7 +60,9 @@ final class TripMapTest extends WebTestCase
         self::assertSame('https://tile.openstreetmap.org/{z}/{x}/{y}.png', $map->attr('data-trip-map-tile-url-value'));
         self::assertStringContainsString('OpenStreetMap</a> contributors', (string) $map->attr('data-trip-map-attribution-value'));
         self::assertStringContainsString('https://www.openstreetmap.org/copyright', (string) $map->attr('data-trip-map-attribution-value'));
-        self::assertSelectorNotExists('.trip-map-note');
+        self::assertSelectorNotExists('figcaption.trip-map-note');
+        // US-30 : la note « Fond de carte indisponible » est là, cachée, pour le contrôleur trip-map.
+        self::assertSelectorExists('.trip-map-tiles-down[hidden]');
     }
 
     public function testSansTraceLaCarteRelieLesEtapesEnLigneDroiteEtLeDit(): void
@@ -69,7 +71,7 @@ final class TripMapTest extends WebTestCase
 
         // Une liste vide et non null : le type Array de Stimulus refuse null et la carte ne s'afficherait pas.
         self::assertSame('[]', $map->attr('data-trip-map-route-value'));
-        self::assertSelectorTextContains('.trip-map-note', 'Tracé routier indisponible : les étapes sont reliées en ligne droite.');
+        self::assertSelectorTextContains('figcaption.trip-map-note', 'Tracé routier indisponible : les étapes sont reliées en ligne droite.');
     }
 
     public function testLEspaceConducteurMontreLaMemeCarte(): void

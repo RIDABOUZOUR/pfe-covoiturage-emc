@@ -36,9 +36,9 @@ final class ComputeMissingRoutesTest extends KernelTestCase
     {
         self::bootKernel();
         static::mockTime('2026-12-01 10:00:00+00:00');
-        $this->agadir = CityFactory::createOne(['name' => 'Agadir']);
-        $this->essaouira = CityFactory::createOne(['name' => 'Essaouira']);
-        $this->safi = CityFactory::createOne(['name' => 'Safi']);
+        $this->agadir = CityFactory::createOne(['name' => 'Agadir', 'latitude' => '30.427800', 'longitude' => '-9.598100']);
+        $this->essaouira = CityFactory::createOne(['name' => 'Essaouira', 'latitude' => '31.508500', 'longitude' => '-9.759500']);
+        $this->safi = CityFactory::createOne(['name' => 'Safi', 'latitude' => '32.299400', 'longitude' => '-9.237200']);
     }
 
     public function testLesTrajetsPubliesSansDistanceRecoiventLeurItineraire(): void
@@ -69,15 +69,50 @@ final class ComputeMissingRoutesTest extends KernelTestCase
         self::assertSame([], $router->asked);
     }
 
-    public function testUnTronconImpossibleLaisseLeTrajetSansDistance(): void
+    public function testUnTronconImpossibleDonneUneDistanceEstimee(): void
     {
+        // US-30 : le tronçon sans itinéraire est estimé à vol d'oiseau × 1,3, le trajet est marqué estimé.
         $this->routes(['Agadir>Essaouira' => new RouteLeg(173_000, 7_500)]);
         $trip = $this->trip([$this->agadir, $this->essaouira, $this->safi]);
 
         $report = $this->compute();
 
+        self::assertSame([$trip->getId()], $report->estimated);
+        self::assertSame([], $report->computed);
+        $saved = $this->reload($trip);
+        self::assertSame(173_000 + 131_068, $saved->getDistanceM());
+        self::assertTrue($saved->isDistanceEstimated());
+        self::assertNull($saved->getDurationS());
+    }
+
+    public function testUnTrajetEstimeRecoitSonVraiItineraireQuandOsrmRepond(): void
+    {
+        $router = $this->routes();
+        $trip = $this->trip([$this->agadir, $this->essaouira]);
+        $this->setRoute($trip, 157_495, true);
+
+        $report = $this->compute();
+
+        self::assertSame([$trip->getId()], $report->computed);
+        $saved = $this->reload($trip);
+        self::assertSame(173_000, $saved->getDistanceM());
+        self::assertFalse($saved->isDistanceEstimated());
+        self::assertSame(7_500, $saved->getDurationS());
+        self::assertSame(['Agadir>Essaouira'], $router->asked);
+    }
+
+    public function testUnTrajetEstimeGardeSonEstimationSiOsrmEstEncoreEnPanne(): void
+    {
+        self::getContainer()->set(Router::class, new StubRouter(down: true));
+        $trip = $this->trip([$this->agadir, $this->essaouira]);
+        $this->setRoute($trip, 157_495, true);
+
+        $report = $this->compute();
+
         self::assertSame([$trip->getId()], $report->failed);
-        self::assertNull($this->reload($trip)->getDistanceM());
+        $saved = $this->reload($trip);
+        self::assertSame(157_495, $saved->getDistanceM());
+        self::assertTrue($saved->isDistanceEstimated());
     }
 
     public function testLeModeEssaiNeDemandeEtNEcritRien(): void
@@ -100,7 +135,7 @@ final class ComputeMissingRoutesTest extends KernelTestCase
 
         $tester->execute([]);
         $tester->assertCommandIsSuccessful();
-        self::assertStringContainsString('1 trajet(s) : 1 calculé(s), 0 sans itinéraire', preg_replace('/\s+/', ' ', $tester->getDisplay()) ?? '');
+        self::assertStringContainsString('1 trajet(s) : 1 calculé(s), 0 estimé(s), 0 sans itinéraire', preg_replace('/\s+/', ' ', $tester->getDisplay()) ?? '');
 
         $tester->execute([]);
         self::assertStringContainsString('Tous les trajets publiés ont déjà leur itinéraire.', $tester->getDisplay());
@@ -129,12 +164,12 @@ final class ComputeMissingRoutesTest extends KernelTestCase
         return TripFactory::new()->through($cities, new \DateTimeImmutable('2026-12-02 08:00:00+00:00'))->create(['status' => $status]);
     }
 
-    private function setRoute(Trip $trip, int $distanceM): void
+    private function setRoute(Trip $trip, int $distanceM, bool $estimated = false): void
     {
         $em = self::getContainer()->get('doctrine')->getManager();
         $entity = $em->find(Trip::class, $trip->getId());
         \assert($entity instanceof Trip);
-        $entity->setRoute($distanceM, 7_500, '[]');
+        $estimated ? $entity->setRoute($distanceM, null, null, true) : $entity->setRoute($distanceM, 7_500, '[]');
         $em->flush();
     }
 
