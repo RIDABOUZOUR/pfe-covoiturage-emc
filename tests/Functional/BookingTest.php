@@ -98,6 +98,9 @@ final class BookingTest extends WebTestCase
         $booking = self::getContainer()->get(BookingRepository::class)->findOneBy([]);
         self::assertNotNull($booking);
         self::assertResponseRedirects('/reservations/'.$booking->getReference());
+        // US-31 : l'email de confirmation est mis en file, pas envoyé pendant la requête.
+        self::assertQueuedEmailCount(1);
+        self::assertEmailAddressContains(self::getMailerMessage() ?? throw new \LogicException('Aucun email.'), 'To', $this->passenger->getEmail());
 
         $this->client->followRedirect();
         self::assertSelectorTextContains('[role=status]', 'Réservation confirmée.');
