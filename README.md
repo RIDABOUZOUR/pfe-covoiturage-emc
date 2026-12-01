@@ -21,8 +21,9 @@ Un conducteur publie un trajet avec des étapes, par exemple Agadir → Essaouir
 | Paiement simulé par carte, remboursement à l'annulation du trajet | US-17 |
 | Mes réservations : à venir et historique, état vu par le passager, remboursement | US-21 |
 | Annulation par le passager : barème selon le délai avant la montée, places rendues, remboursement | US-22 |
+| Clôture automatique des trajets terminés et de leurs réservations (Scheduler, toutes les 5 minutes) | US-23 |
 
-Pas encore faits : le suivi et l'annulation des réservations par le passager (US-21, US-22) et les emails aux passagers.
+Pas encore faits : les avis (US-24 et suivantes) et les emails aux passagers.
 
 ## Stack
 
@@ -68,6 +69,7 @@ docker compose up -d --build
 | `php` | PHP-FPM 8.5 et Composer | interne |
 | `db` | MySQL 8.4 (bases `covoiturage` et `covoiturage_test`) | 127.0.0.1:3307 |
 | `mailpit` | boîte mail de test | http://127.0.0.1:8025 |
+| `worker` | tâches récurrentes du Scheduler : clôture des trajets terminés toutes les 5 minutes (US-23) | interne |
 
 Dans le conteneur `php`, `DATABASE_URL` et `MAILER_DSN` pointent déjà vers `db` et `mailpit` : il n'y a rien à modifier dans `.env` pour ça.
 
@@ -144,6 +146,8 @@ php bin/console app:demo:load
 symfony serve                 # http://127.0.0.1:8000
 php bin/phpunit
 ```
+
+Clôture des trajets terminés (US-23) : elle tourne seule dans le service `worker` de Docker Compose. En local, lancez le worker en arrière-plan avec `symfony run -d php bin/console messenger:consume scheduler_default`, ou clôturez à la main avec `php bin/console app:trips:complete`.
 
 `.env.example` pointe déjà vers MySQL sur `127.0.0.1:3307`. Pour recevoir les emails dans Mailpit, mettez `MAILER_DSN=smtp://127.0.0.1:1025` dans `.env` ou dans `.env.local`.
 

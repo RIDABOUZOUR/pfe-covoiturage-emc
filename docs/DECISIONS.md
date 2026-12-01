@@ -618,3 +618,20 @@ Les plus récentes en bas.
 
 ### Email reporté
 - **Décision** : US-22 déclenche `BookingCancelledByPassenger` après l'enregistrement. L'email de confirmation viendra dans l'étape dédiée aux emails, avec ceux de `BookingConfirmed`, `TripRescheduled` et `TripCancelled`.
+
+## 2026-12-01 : clore automatiquement les trajets terminés (US-23)
+
+### Symfony Scheduler toutes les 5 minutes, et une commande pour relancer
+- **Décision** : `MainSchedule` envoie `CompleteFinishedTrips` toutes les 5 minutes. Le service `worker` de Docker Compose le consomme (`messenger:consume scheduler_default`). La commande `app:trips:complete` fait la même chose à la main. Les deux appellent `CompleteTrips`.
+- **Redémarrage** : l'état du planning est gardé en cache, et seule la dernière exécution manquée est rejouée (`processOnlyLastMissedRun`).
+- **Pas de `symfony/lock`** : deux workers lancés par erreur ne clôturent pas deux fois. Chaque trajet est clos dans sa propre transaction, sous verrou `PESSIMISTIC_WRITE`, après relecture, et seulement s'il est encore publié.
+
+### « Terminé » : la dernière arrivée est passée ou atteinte
+- **Décision** : un trajet est clos quand toutes ses étapes ont une arrivée `<= maintenant`, comme l'affichage « Effectué ». Les trajets annulés ne sont jamais clos. Une relance ne reprend que des trajets publiés, donc ne change rien à un trajet déjà clos.
+
+### Pas de clôture partielle des réservations
+- **Décision** : les réservations confirmées passent à « effectuée » avec leur trajet, pas à leur propre descente. Une réservation dont la descente est passée reste confirmée en base jusqu'à la clôture du trajet entier. Les réservations annulées gardent leur statut.
+- **Affichage** : `trip_state` et `booking_state` gardent leur calcul (« Effectué(e) » dès l'arrivée passée). Ils couvrent les 5 minutes entre deux passages et un worker arrêté.
+
+### Événement pour la suite
+- **Décision** : `TripCompleted` est déclenché après chaque clôture, une seule fois par trajet. Les avis (US-24) et les emails pourront s'y abonner.
