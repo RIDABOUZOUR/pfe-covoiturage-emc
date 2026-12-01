@@ -121,4 +121,15 @@ class TripSegment
         }
         $this->seatsBooked += $seats;
     }
+
+    /**
+     * US-22 : rend des places sur ce tronçon, après l'annulation d'une réservation par le passager.
+     */
+    public function release(int $seats): void
+    {
+        if ($seats < 1 || $seats > $this->seatsBooked) {
+            throw new \LogicException(\sprintf('Tronçon %d : %d place(s) à rendre, %d occupée(s).', $this->position, $seats, $this->seatsBooked));
+        }
+        $this->seatsBooked -= $seats;
+    }
 }
