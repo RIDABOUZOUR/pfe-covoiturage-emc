@@ -10,7 +10,7 @@ use App\Entity\Vehicle;
 use PHPUnit\Framework\TestCase;
 
 /**
- * US-15 / US-18 : un tronçon ne vend jamais plus de places qu'il n'en a.
+ * US-15 / US-18 : un tronçon ne vend jamais plus de places qu'il n'en a ; US-22 : il ne rend que des places occupées.
  */
 final class TripSegmentReserveTest extends TestCase
 {
@@ -31,6 +31,26 @@ final class TripSegmentReserveTest extends TestCase
 
         $this->expectException(\LogicException::class);
         $segment->reserve(2);
+    }
+
+    public function testRendreDesPlacesLesLibere(): void
+    {
+        $segment = $this->segment(capacity: 3);
+        $segment->reserve(3);
+
+        $segment->release(2);
+
+        self::assertSame(1, $segment->getSeatsBooked());
+        self::assertSame(2, $segment->getFreeSeats());
+    }
+
+    public function testOnNeRendPasPlusDePlacesQuIlNYEnADOccupees(): void
+    {
+        $segment = $this->segment(capacity: 3);
+        $segment->reserve(1);
+
+        $this->expectException(\LogicException::class);
+        $segment->release(2);
     }
 
     private function segment(int $capacity): TripSegment
