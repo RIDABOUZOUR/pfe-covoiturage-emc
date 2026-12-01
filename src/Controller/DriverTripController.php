@@ -13,6 +13,7 @@ use App\Domain\Trip\EditTrip;
 use App\Domain\Trip\InvalidTripPlan;
 use App\Domain\Trip\TripBookedMeanwhile;
 use App\Domain\Trip\TripData;
+use App\Domain\Trip\TripMapReader;
 use App\Domain\Trip\TripNotCancellable;
 use App\Domain\Trip\TripNotEditable;
 use App\Domain\Trip\VehicleNotAvailable;
@@ -71,7 +72,7 @@ final class DriverTripController extends AbstractController
 
     #[Route('/{id}', name: 'app_driver_trip_show', requirements: ['id' => '\d+'], methods: ['GET'])]
     #[IsGranted(TripVoter::MANAGE, 'trip')]
-    public function show(Trip $trip, BookingRepository $bookings, ReviewRepository $reviews, ReviewPolicy $reviewPolicy, ClockInterface $clock, #[CurrentUser] User $user): Response
+    public function show(Trip $trip, BookingRepository $bookings, ReviewRepository $reviews, ReviewPolicy $reviewPolicy, ClockInterface $clock, TripMapReader $maps, #[CurrentUser] User $user): Response
     {
         $passengers = $bookings->findPassengersForTrip($trip);
         $given = $reviews->findForBookings($passengers);
@@ -89,6 +90,7 @@ final class DriverTripController extends AbstractController
             'my_reviews' => $myReviews,
             'reviewable' => $reviewable,
             'show_reviews' => [] !== array_filter($myReviews) || \in_array(true, $reviewable, true),
+            'map' => $maps->read($trip),
         ]);
     }
 

@@ -30,4 +30,12 @@ return [
     '@hotwired/turbo' => [
         'version' => '8.0.23',
     ],
+    // US-29 : carte du trajet (tuiles OpenStreetMap).
+    'leaflet' => [
+        'version' => '1.9.4',
+    ],
+    'leaflet/dist/leaflet.min.css' => [
+        'version' => '1.9.4',
+        'type' => 'css',
+    ],
 ];

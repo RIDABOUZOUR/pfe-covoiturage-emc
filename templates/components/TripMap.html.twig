@@ -1,0 +1,20 @@
+{#
+    US-29 : carte d'un trajet (Leaflet, tuiles OpenStreetMap), cadrée sur le tracé et les étapes.
+    Reçoit un TripMapView, jamais l'entité. L'itinéraire en texte reste à côté sur la page : c'est
+    l'équivalent accessible de la carte. Sans tracé enregistré, les étapes sont reliées en ligne droite.
+    <twig:TripMap :map="map" />
+#}
+{% props map %}
+<figure{{ attributes.defaults({class: 'trip-map'}) }}>
+    <div class="trip-map-canvas" role="region" aria-label="{{ map.label }}"
+         data-controller="trip-map"
+         data-trip-map-stops-value="{{ map.stopsData|json_encode }}"
+         data-trip-map-route-value="{{ map.route|json_encode }}"
+         data-trip-map-tile-url-value="{{ map_tile_url }}"
+         data-trip-map-attribution-value="{{ map_attribution }}">
+        <noscript>{{ map_attribution|raw }}</noscript>
+    </div>
+    {% if not map.hasRoute %}
+        <figcaption class="trip-map-note"><twig:Icon name="info" size="16" />Tracé routier indisponible : les étapes sont reliées en ligne droite.</figcaption>
+    {% endif %}
+</figure>

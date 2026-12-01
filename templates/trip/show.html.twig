@@ -30,6 +30,8 @@
                     {{ include('trip/_route_stops.html.twig', {from: quote ? quote.boarding.position : null, to: quote ? quote.alighting.position : null}) }}
                 </div>
 
+                {% if map %}<twig:TripMap :map="map" />{% endif %}
+
                 <div class="table-scroll segments-table">
                     <table class="trip-segments">
                         <thead>

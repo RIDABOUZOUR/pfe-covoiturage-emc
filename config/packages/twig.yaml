@@ -4,6 +4,10 @@ twig:
     # Dates enregistrées en UTC, affichées à l'heure marocaine.
     date:
         timezone: Africa/Casablanca
+    # US-29 : fond de carte du composant TripMap.
+    globals:
+        map_tile_url: '%app.map_tile_url%'
+        map_attribution: '%app.map_attribution%'
 
 when@test:
     twig:

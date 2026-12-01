@@ -66,6 +66,16 @@
         </div>
     </section>
 
+    {% if map %}
+        <section class="section" aria-labelledby="map-title">
+            <div class="section-title">
+                <twig:Icon name="map-pin" />
+                <h2 id="map-title">Carte du trajet</h2>
+            </div>
+            <twig:TripMap :map="map" />
+        </section>
+    {% endif %}
+
     <section class="section" aria-labelledby="prices">
         <div class="section-title">
             <twig:Icon name="banknote" />
