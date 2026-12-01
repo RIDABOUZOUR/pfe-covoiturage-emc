@@ -2,12 +2,14 @@
 
 namespace App\Tests\Functional;
 
+use App\Domain\Fleet\VehicleUsage;
 use App\Entity\User;
 use App\Entity\Vehicle;
 use App\Repository\UserRepository;
 use App\Repository\VehicleRepository;
 use App\Tests\Factory\UserFactory;
 use App\Tests\Factory\VehicleFactory;
+use App\Tests\Support\StubVehicleUsage;
 use PHPUnit\Framework\Attributes\DataProvider;
 use Symfony\Bundle\FrameworkBundle\KernelBrowser;
 use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
@@ -16,6 +18,7 @@ use Zenstruck\Foundry\Test\ResetDatabase;
 
 /**
  * US-06 : l'administrateur consulte et corrige les comptes et les véhicules.
+ * US-07 : il supprime un véhicule avec les mêmes règles que son propriétaire.
  */
 final class SupervisionAdminTest extends WebTestCase
 {
@@ -171,6 +174,33 @@ final class SupervisionAdminTest extends WebTestCase
         self::assertSelectorTextNotContains('table', '22222-B-2');
     }
 
+    public function testLAdministrateurSupprimeUnVehicule(): void
+    {
+        $vehicle = VehicleFactory::createOne(['plate' => '67890-B-1']);
+        $id = $vehicle->getId();
+
+        $this->deleteVehicle($id);
+
+        self::assertResponseRedirects();
+        $this->client->followRedirect();
+        self::assertSelectorTextContains('body', 'Le véhicule 67890-B-1 a été supprimé.');
+        self::getContainer()->get('doctrine')->getManager()->clear();
+        self::assertNull(self::getContainer()->get(VehicleRepository::class)->find($id));
+    }
+
+    public function testLAdministrateurNeSupprimePasUnVehiculePrevuPourUnTrajetAVenir(): void
+    {
+        $vehicle = VehicleFactory::createOne();
+        $this->client->disableReboot(); // garde le garde-fou simulé d'une requête à l'autre
+        self::getContainer()->set(VehicleUsage::class, new StubVehicleUsage(offeredSeats: 3));
+
+        $this->deleteVehicle($vehicle->getId());
+        $this->client->followRedirect();
+
+        self::assertSelectorTextContains('body', 'Ce véhicule est prévu pour un trajet à venir : il ne peut pas être supprimé.');
+        $this->reloadVehicle($vehicle->getId()); // échoue si le véhicule a disparu
+    }
+
     /**
      * @return iterable<string, array{string}>
      */
@@ -212,6 +242,14 @@ final class SupervisionAdminTest extends WebTestCase
         $values['ea'] = ['newForm' => ['btn' => 'saveAndReturn']];
 
         $this->client->request('POST', $form->getUri(), $values);
+    }
+
+    private function deleteVehicle(?int $id): void
+    {
+        $crawler = $this->client->request('GET', '/admin/vehicle');
+        $token = $crawler->filter('#action-confirmation-form input[name=token]')->attr('value');
+
+        $this->client->request('POST', \sprintf('/admin/vehicle/%d/delete', $id), ['token' => $token]);
     }
 
     private function reloadUser(string $email): User
