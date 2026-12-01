@@ -141,8 +141,7 @@ final readonly class EditTrip
             throw new InvalidTripPlan($violations);
         }
 
-        $changed = array_any($stops, static fn ($stop, int $i): bool => $times[$i]->getTimestamp() !== $stop->getDepartureAt()->getTimestamp());
-        if (!$changed) {
+        if ($times == array_values($previousTimes)) {
             return null;
         }
 
