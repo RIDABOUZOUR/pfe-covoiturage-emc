@@ -410,3 +410,29 @@ Les plus récentes en bas.
 ### Reconstruction de l'itinéraire en deux flush
 - **Décision** : sans réservation, la modification supprime les étapes et les tronçons, puis les recrée. Un `flush` sépare les deux opérations, dans la même transaction.
 - **Pourquoi** : Doctrine exécute les insertions avant les suppressions, ce qui heurterait les clés uniques (trip_id, position) et (trip_id, city_id), par exemple quand deux villes échangent leur place.
+
+## 2026-12-01 : annuler un trajet (US-12)
+
+### Nombre d'annulations calculé, affiché dès maintenant
+- **Décision** : pas de colonne compteur. `TripRepository::countCancelledByDriver()` compte les trajets du conducteur au statut `cancelled`.
+- **Pourquoi** : la valeur ne peut pas se désynchroniser.
+- **Affichage** : « Mes trajets » montre « Trajets annulés : N », et la page de confirmation annonce le nouveau total. US-26 reprendra ce compteur sur le profil public.
+
+### Seul le conducteur annule
+- **Décision** : le back-office des trajets reste en lecture seule.
+- **Pourquoi** : l'énoncé parle du conducteur, et une annulation décidée par l'administrateur ne doit pas être comptée au conducteur.
+
+### Confirmation et motif facultatif
+- **Décision** : l'annulation passe par une page de confirmation.
+  - Elle rappelle les conséquences : réservations remboursées à 100 %, passagers prévenus, trajet retiré des recherches, nouveau total d'annulations.
+  - Elle propose un motif facultatif de 300 caractères au plus, enregistré sur le trajet (`cancellation_reason`, avec `cancelled_at`) et destiné à l'email aux passagers.
+- **Motif vide** : un motif vide ou fait seulement d'espaces est enregistré comme absent.
+
+### Annulation possible seulement avant le départ
+- **Décision** : la règle est la même que pour la modification (US-11) : publié, et départ pas encore passé (`TripVoter::CANCEL`).
+- **Service** : `CancelTrip` revérifie la règle sous verrou, puis passe par la transition `cancel` du workflow `trip`.
+
+### Réservations, remboursements et emails
+- **Réservations** : US-15 et US-17 ajouteront à `CancelTrip`, **dans la même transaction**, l'annulation de chaque réservation (« annulée par le conducteur ») et son remboursement à 100 %. Un trajet ne peut donc pas être annulé sans ses réservations.
+- **Emails** : un abonné à `TripCancelled`, déclenché après l'enregistrement, les enverra.
+- **Places** : `seats_booked` reste tel quel sur un trajet annulé, puisque personne ne peut plus y réserver.
