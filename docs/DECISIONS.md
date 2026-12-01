@@ -347,3 +347,36 @@ Les plus récentes en bas.
 ### Grille des prix dans le back-office
 - **Décision** : la fiche d'un trajet affiche le prix par place de chaque portion, avec la montée en ligne et la descente en colonne.
 - **Liste** : la colonne « Prix du trajet complet » est retirée. Le prix complet se lit dans la grille, sur la première ligne et la dernière colonne.
+
+## 2026-12-01 : suivre ses trajets et ses passagers (US-10)
+
+### Frontière entre « à venir » et l'historique
+- **Décision** : l'onglet « À venir » contient les trajets publiés dont l'arrivée n'est pas encore passée, y compris un trajet en cours. Tout le reste va dans « Historique » : les trajets arrivés, annulés ou terminés.
+- **Pourquoi** : c'est la même définition que le garde-fou des véhicules (US-07). Une seule condition, factorisée dans `TripRepository`, sert aux deux.
+- **Tri et pagination** : « À venir » va du plus proche au plus lointain. L'historique va du plus récent au plus ancien, par pages de 10.
+
+### Statut affiché en attendant la clôture automatique
+- **Décision** : la fonction Twig `trip_state()` affiche :
+  - « Annulé » pour un trajet annulé ;
+  - « Effectué » pour un trajet terminé, ou publié avec une arrivée passée ;
+  - « En cours » si le départ est passé mais pas l'arrivée ;
+  - « À venir » sinon.
+- **Pourquoi** : le statut `completed` sera posé par la clôture automatique, qui n'existe pas encore. L'affichage ne dépend pas d'elle.
+
+### Passagers : section vide jusqu'à US-15
+- **Décision** : la fiche d'un trajet a déjà sa section Passagers, qui affiche « Aucune réservation pour l'instant ».
+- **US-15** y ajoutera, pour chaque passager, son nom, sa portion, son nombre de places et son téléphone, avec leurs tests.
+- Les places restantes par tronçon (`capacity - seats_booked`) sont déjà affichées, et testées en simulant des places réservées.
+
+### Accès à l'espace conducteur
+- **Liste** : `/mes-trajets` demande seulement d'être connecté, sans véhicule actif, pour qu'un ancien conducteur dont le véhicule est archivé garde son historique. Le lien du menu n'apparaît que pour les conducteurs.
+- **Fiche** : `/mes-trajets/{id}` est protégée par `TripVoter::MANAGE`, réservé au conducteur du trajet, sans exception pour l'admin, qui consulte depuis le back-office.
+  - Le trajet d'un autre renvoie une 403.
+  - Ce voter accueillera les attributs de modification (US-11) et d'annulation (US-12).
+
+### Après publication, retour sur la fiche du trajet
+- **Décision** : la publication redirige vers la fiche du trajet, et non plus vers l'accueil. Le conducteur y voit aussitôt ses tronçons, ses places et ses prix.
+- **Recherche** : le trajet apparaît toujours dans les recherches dès sa publication (règle d'US-08, testée).
+
+### Grille des prix partagée
+- **Décision** : la grille des prix par portion est un partiel, `trip/_price_grid.html.twig`, utilisé à la fois par la fiche conducteur et par le back-office.
