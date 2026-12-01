@@ -467,3 +467,29 @@ Les plus récentes en bas.
 - **Formulaire** : il est en tête de l'accueil et sur la page de résultats. Le menu a un lien « Rechercher ».
 - **Note du conducteur** : « Pas encore d'avis » jusqu'aux avis (US-24), qui brancheront la vraie note.
 - **Fiche d'un trajet** : le lien depuis un résultat arrivera avec US-14.
+
+## 2026-12-01 : consulter un trajet (US-14)
+
+### Une fiche publique pour chaque trajet
+- **Décision** : `/trajets/{id}` est ouverte aux visiteurs et existe pour tous les trajets.
+- **Trajet annulé ou parti** : la fiche affiche un bandeau (« Ce trajet a été annulé. » ou « Ce trajet est déjà parti. »), sans choix de portion.
+- **Pourquoi** : un lien partagé ou gardé en favori ne mène jamais à une 404 sans explication.
+
+### Portion choisie par l'adresse, Stimulus en complément
+- **Décision** : la montée, la descente et les places passent par l'adresse (`?montee=i&descente=j&places=n`). Le serveur calcule le prix, le total et les places restantes avec `PortionQuoter`.
+  - Sans paramètre, la portion est le trajet complet, depuis la première étape où l'on peut encore monter.
+  - Une portion inversée affiche « Choisissez une descente après la montée. ».
+- **Navigateur** : le contrôleur Stimulus `portion-select` masque les descentes situées avant la montée. Sans JavaScript, le serveur garantit la même règle.
+- **Recherche** : un résultat ouvre la fiche avec sa portion et son nombre de places. US-15 ajoutera le bouton « Réserver ».
+
+### Montées proposables
+- **Décision** : on peut monter à toute étape sauf la dernière, si son horaire n'est pas passé et que le trajet est publié (`PortionQuoter::boardingOptions`).
+- **Conséquence** : c'est la même idée que la recherche (« passé » se mesure à la montée). Un trajet en cours reste réservable depuis ses étapes suivantes.
+
+### Vie privée du conducteur
+- **Décision** : les pages publiques affichent le prénom et l'initiale du nom (`User::getPublicName`, par exemple « Youssef A. »), jamais l'email ni le téléphone.
+- **Véhicule** : il est décrit par sa marque, son modèle et sa couleur. La plaque reste cachée jusqu'à la réservation (US-15). Un test vérifie que ni la plaque, ni l'email, ni le téléphone, ni le nom complet ne figurent dans le HTML.
+- **Recherche** : elle affiche aussi désormais le nom public.
+
+### PortionQuoter partagé
+- **Décision** : le calcul du prix et des places restantes d'une portion est sorti de `SearchTrips` pour aller dans `PortionQuoter`. Il sert à la recherche, à la fiche, puis servira à la réservation (US-15), où le prix sera figé.
