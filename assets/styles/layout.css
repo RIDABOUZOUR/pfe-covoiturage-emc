@@ -122,6 +122,16 @@
     gap: var(--space-2);
     font-weight: 600;
     font-size: var(--text-sm);
+    color: inherit;
+    text-decoration: none;
+    border-radius: var(--radius-pill);
+}
+
+/* US-26 : la pastille mène au profil public. */
+.user-chip:hover span:not(.user-chip-initial, .role-badge),
+.user-chip[aria-current='page'] span:not(.user-chip-initial, .role-badge) {
+    text-decoration: underline;
+    text-underline-offset: 0.2em;
 }
 
 .user-chip-initial {

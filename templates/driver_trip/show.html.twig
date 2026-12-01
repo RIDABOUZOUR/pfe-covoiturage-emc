@@ -95,7 +95,7 @@
                     <tbody>
                         {% for booking in bookings %}
                             <tr data-booking="{{ booking.reference }}">
-                                <th scope="row" class="passenger-name">{{ booking.passenger.fullName }}</th>
+                                <th scope="row" class="passenger-name"><a href="{{ path('app_profile', {id: booking.passenger.id}) }}" title="Profil public">{{ booking.passenger.fullName }}</a></th>
                                 <td class="passenger-portion">{{ booking.portion }}</td>
                                 <td class="passenger-seats">{{ booking.seats }}</td>
                                 <td class="passenger-phone"><a href="tel:{{ booking.passenger.phone }}">{{ booking.passenger.phone }}</a></td>

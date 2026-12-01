@@ -34,7 +34,7 @@
                 </div>
                 <div>
                     <dt>Conducteur</dt>
-                    <dd class="booking-driver">{{ trip.driver.publicName }}, <a href="tel:{{ trip.driver.phone }}">{{ trip.driver.phone }}</a></dd>
+                    <dd class="booking-driver"><a href="{{ path('app_profile', {id: trip.driver.id}) }}">{{ trip.driver.publicName }}</a>, <a href="tel:{{ trip.driver.phone }}">{{ trip.driver.phone }}</a></dd>
                 </div>
                 <div>
                     <dt>Véhicule</dt>

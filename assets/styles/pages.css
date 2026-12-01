@@ -745,3 +745,82 @@
 .passenger-review {
     white-space: nowrap;
 }
+
+/* Profil public (US-26). */
+.profile-header {
+    display: flex;
+    align-items: center;
+    gap: var(--space-4);
+    margin-bottom: var(--space-5);
+}
+
+.profile-header h1 {
+    margin: 0;
+}
+
+.profile-header p {
+    margin: var(--space-1) 0 0;
+}
+
+.profile-avatar {
+    display: grid;
+    flex: none;
+    place-items: center;
+    width: 4rem;
+    height: 4rem;
+    border-radius: var(--radius-pill);
+    background: var(--color-route-tint);
+    color: var(--color-route);
+    font-size: var(--text-xl);
+    font-weight: 700;
+}
+
+.profile-facts {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(14rem, 1fr));
+    gap: var(--space-4) var(--space-5);
+    margin: 0 0 var(--space-6);
+    padding: var(--space-4) 0;
+    border-block: 1px solid var(--color-line);
+}
+
+.profile-facts dt {
+    color: var(--color-muted);
+    font-size: var(--text-sm);
+}
+
+.profile-facts dd {
+    margin: var(--space-1) 0 0;
+    font-weight: 600;
+}
+
+.received-reviews {
+    display: grid;
+    gap: var(--space-3);
+    margin: 0;
+    padding: 0;
+    list-style: none;
+}
+
+.received-review {
+    padding: var(--space-4);
+    border: 1px solid var(--color-line);
+    border-radius: var(--radius-md);
+    background: var(--color-surface);
+}
+
+.received-review-head {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--space-3);
+}
+
+.received-review-role {
+    color: var(--color-muted);
+    font-size: var(--text-sm);
+}
+
+.received-review-meta {
+    margin: 0;
+}

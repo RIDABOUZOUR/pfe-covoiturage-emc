@@ -18,7 +18,7 @@
         </a>
         <div class="trip-row-meta">
             <span class="booking-seats"><twig:Icon name="users" size="16" />{{ booking.seats }} {{ booking.seats > 1 ? 'places' : 'place' }}</span>
-            <span><twig:Icon name="user" size="16" />avec {{ booking.trip.driver.publicName }}</span>
+            <span><twig:Icon name="user" size="16" />avec <a href="{{ path('app_profile', {id: booking.trip.driver.id}) }}">{{ booking.trip.driver.publicName }}</a></span>
             <span><twig:Icon name="ticket" size="16" />{{ booking.reference }}</span>
         </div>
     </div>

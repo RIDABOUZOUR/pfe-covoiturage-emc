@@ -1,0 +1,78 @@
+{% extends 'base.html.twig' %}
+
+{% block title %}{{ profile.publicName }} · {{ parent() }}{% endblock %}
+
+{% block body %}
+    <div class="profile-header">
+        <span class="profile-avatar" aria-hidden="true">{{ profile.initial }}</span>
+        <div>
+            <h1>{{ profile.publicName }}</h1>
+            <p class="muted">
+                Membre depuis {{ profile.memberSince|format_datetime(pattern: 'MMMM yyyy', locale: 'fr') }}
+                {%- if profile.isDriver %} · <span class="role-badge profile-driver-badge">Conducteur</span>{% endif %}
+            </p>
+        </div>
+    </div>
+
+    <dl class="profile-facts">
+        <div>
+            <dt>Note comme conducteur</dt>
+            <dd class="profile-driver-rating"><twig:DriverRating :rating="profile.driverRating" /></dd>
+        </div>
+        <div>
+            <dt>Note comme passager</dt>
+            <dd class="profile-passenger-rating"><twig:DriverRating :rating="profile.passengerRating" title="Note moyenne comme passager" /></dd>
+        </div>
+        <div>
+            <dt>Trajets effectués</dt>
+            <dd class="profile-trips">
+                {{ profile.tripsAsDriver }} comme conducteur · {{ profile.tripsAsPassenger }} comme passager
+            </dd>
+        </div>
+        <div>
+            <dt>Trajets annulés</dt>
+            <dd class="profile-cancelled">{{ profile.cancelledAsDriver }} comme conducteur</dd>
+        </div>
+    </dl>
+
+    <section class="section" aria-labelledby="received-reviews">
+        <div class="section-title">
+            <twig:Icon name="star" />
+            <h2 id="received-reviews">Avis reçus</h2>
+        </div>
+        {% if reviews is empty %}
+            <twig:EmptyState icon="star" title="Pas encore d'avis reçu." />
+        {% else %}
+            <ul class="received-reviews">
+                {% for review in reviews %}
+                    <li class="received-review">
+                        <div class="received-review-head">
+                            <twig:Stars :rating="review.rating" />
+                            <span class="received-review-role">
+                                {{ review.direction.value == 'passenger_to_driver' ? 'En tant que conducteur' : 'En tant que passager' }}
+                            </span>
+                        </div>
+                        {% if review.comment %}<p class="review-comment">{{ review.comment }}</p>{% endif %}
+                        <p class="help-text received-review-meta">
+                            <a href="{{ path('app_profile', {id: review.author.id}) }}">{{ review.author.publicName }}</a>,
+                            {{ review.booking.fromStop.city.name }} → {{ review.booking.toStop.city.name }},
+                            le {{ review.createdAt|format_datetime(pattern: 'd MMMM yyyy', locale: 'fr') }}
+                        </p>
+                    </li>
+                {% endfor %}
+            </ul>
+
+            {% if pages > 1 %}
+                <nav aria-label="Pages des avis" class="pagination">
+                    {% if page > 1 %}
+                        <a class="btn btn-secondary btn-sm" href="{{ path('app_profile', {id: profile.id, page: page - 1}) }}" rel="prev"><twig:Icon name="chevron-left" size="16" />Page précédente</a>
+                    {% endif %}
+                    <span>Page {{ page }} sur {{ pages }}</span>
+                    {% if page < pages %}
+                        <a class="btn btn-secondary btn-sm" href="{{ path('app_profile', {id: profile.id, page: page + 1}) }}" rel="next">Page suivante<twig:Icon name="chevron-right" size="16" /></a>
+                    {% endif %}
+                </nav>
+            {% endif %}
+        {% endif %}
+    </section>
+{% endblock %}

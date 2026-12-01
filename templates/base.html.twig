@@ -76,11 +76,11 @@
 
                     <div class="nav-user">
                         {% if app.user %}
-                            <span class="user-chip">
+                            <a class="user-chip" href="{{ path('app_profile', {id: app.user.id}) }}" title="Mon profil public" {% if route == 'app_profile' and app.request.attributes.get('id') == app.user.id %}aria-current="page"{% endif %}>
                                 <span class="user-chip-initial" aria-hidden="true">{{ app.user.firstName|first|upper }}</span>
-                                <span>{{ app.user.firstName }}</span>
+                                <span>{{ app.user.firstName }}<span class="visually-hidden">, mon profil public</span></span>
                                 {% if is_granted('IS_DRIVER') %}<span class="role-badge">Conducteur</span>{% endif %}
-                            </span>
+                            </a>
                             <form method="post" action="{{ path('_logout_main') }}">
                                 <input type="hidden" name="_csrf_token" data-controller="csrf-protection" value="{{ csrf_token('logout') }}">
                                 <button type="submit" class="btn btn-ghost btn-sm">
