@@ -16,7 +16,14 @@ export default class extends Controller {
         // zoomSnap fin : le cadrage serre le tracé au lieu d'arrondir au niveau de zoom entier inférieur.
         this.map = L.map(this.element, { scrollWheelZoom: false, attributionControl: false, zoomSnap: 0.25 });
         L.control.attribution({ prefix: false }).addTo(this.map);
-        L.tileLayer(this.tileUrlValue, { attribution: this.attributionValue, maxZoom: 18 }).addTo(this.map);
+        const tiles = L.tileLayer(this.tileUrlValue, { attribution: this.attributionValue, maxZoom: 18 }).addTo(this.map);
+        // US-30 : tuiles injoignables ; la carte reste utilisable (tracé, repères) et une note le dit, une fois.
+        tiles.once('tileerror', () => {
+            const note = this.element.closest('.trip-map')?.querySelector('.trip-map-tiles-down');
+            if (note) {
+                note.hidden = false;
+            }
+        });
 
         const stops = this.stopsValue.map((stop) => [stop.lat, stop.lng]);
         const layers = [];

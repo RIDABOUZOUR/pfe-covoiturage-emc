@@ -1,0 +1,4 @@
+{# US-30 : la distance du trajet n'est qu'estimée (OSRM indisponible à la publication). Variable : trip. #}
+{% if trip.distanceEstimated and trip.distanceM is not null %}
+    <p class="notice notice-warning distance-estimated" role="note"><twig:Icon name="alert-triangle" /><span>Distance estimée à vol d'oiseau (≈&nbsp;{{ trip.distanceM|km }}) : l'itinéraire routier n'a pas pu être calculé. Elle est approximative.</span></p>
+{% endif %}

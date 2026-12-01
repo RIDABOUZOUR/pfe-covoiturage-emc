@@ -2,9 +2,9 @@
     US-29 : carte d'un trajet (Leaflet, tuiles OpenStreetMap), cadrée sur le tracé et les étapes.
     Reçoit un TripMapView, jamais l'entité. L'itinéraire en texte reste à côté sur la page : c'est
     l'équivalent accessible de la carte. Sans tracé enregistré, les étapes sont reliées en ligne droite.
-    <twig:TripMap :map="map" />
+    <twig:TripMap :map="map" :estimated="trip.distanceEstimated" />
 #}
-{% props map %}
+{% props map, estimated = false %}
 <figure{{ attributes.defaults({class: 'trip-map'}) }}>
     <div class="trip-map-canvas" role="region" aria-label="{{ map.label }}"
          data-controller="trip-map"
@@ -14,7 +14,10 @@
          data-trip-map-attribution-value="{{ map_attribution }}">
         <noscript>{{ map_attribution|raw }}</noscript>
     </div>
+    {# US-30 : affiché par le contrôleur trip-map si les tuiles ne se chargent pas. #}
+    <p class="trip-map-note trip-map-tiles-down" role="status" hidden><twig:Icon name="info" size="16" />Fond de carte indisponible : le tracé et les étapes restent affichés.</p>
     {% if not map.hasRoute %}
-        <figcaption class="trip-map-note"><twig:Icon name="info" size="16" />Tracé routier indisponible : les étapes sont reliées en ligne droite.</figcaption>
+        <figcaption class="trip-map-note"><twig:Icon name="info" size="16" />Tracé routier indisponible : les étapes sont reliées en ligne droite
+            {%- if estimated %}, et la distance est estimée (voir l'avertissement plus haut){% endif %}.</figcaption>
     {% endif %}
 </figure>

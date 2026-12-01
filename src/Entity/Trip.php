@@ -55,6 +55,10 @@ class Trip
     #[ORM\Column(type: Types::TEXT, nullable: true)]
     private ?string $routeGeometry = null;
 
+    /** US-30 : vrai si un tronçon au moins est estimé à vol d'oiseau × 1,3 (OSRM en panne). */
+    #[ORM\Column(options: ['default' => false])]
+    private bool $distanceEstimated = false;
+
     #[ORM\Column]
     private \DateTimeImmutable $createdAt;
 
@@ -235,12 +239,19 @@ class Trip
     /**
      * US-28 : distance et durée par la route, et tracé en JSON ([[longitude, latitude], …]).
      * Écrit par TripRouteCalculator ; null efface un itinéraire qui ne correspond plus aux étapes.
+     * US-30 : $estimated si la distance est (en partie) estimée à vol d'oiseau ; ni durée ni tracé alors.
      */
-    public function setRoute(?int $distanceM, ?int $durationS, ?string $geometry): void
+    public function setRoute(?int $distanceM, ?int $durationS, ?string $geometry, bool $estimated = false): void
     {
         $this->distanceM = $distanceM;
         $this->durationS = $durationS;
         $this->routeGeometry = $geometry;
+        $this->distanceEstimated = $estimated;
+    }
+
+    public function isDistanceEstimated(): bool
+    {
+        return $this->distanceEstimated;
     }
 
     public function getCreatedAt(): \DateTimeImmutable

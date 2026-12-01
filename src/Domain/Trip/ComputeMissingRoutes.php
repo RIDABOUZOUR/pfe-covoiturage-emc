@@ -9,8 +9,8 @@ use Doctrine\DBAL\LockMode;
 use Doctrine\ORM\EntityManagerInterface;
 
 /**
- * US-29 : calcule l'itinéraire des trajets publiés qui n'en ont pas (publiés pendant une panne d'OSRM, ou de
- * démonstration), pour que leur carte montre le tracé routier.
+ * US-29 : calcule l'itinéraire des trajets publiés qui n'en ont pas (de démonstration), pour que leur carte montre
+ * le tracé routier. US-30 : remplace aussi une distance estimée pendant une panne, dès qu'OSRM répond de nouveau.
  *
  * Les demandes passent par le cache et le limiteur (CachedRouter), avant tout verrou. Le trajet est ensuite
  * verrouillé et relu : rien n'est écrit si ses étapes ont changé, s'il a été annulé ou s'il a reçu un itinéraire
@@ -40,7 +40,9 @@ final readonly class ComputeMissingRoutes
             }
 
             $legs = $this->routes->legsForCities($cities);
-            if (null === $legs) {
+            $estimate = null !== $legs && \in_array(true, array_map(static fn ($leg): bool => $leg->estimated, $legs), true);
+            // Une ville sans position, ou OSRM toujours en panne pour un trajet déjà estimé : rien de mieux à écrire.
+            if (null === $legs || ($estimate && $trip->isDistanceEstimated())) {
                 $report->failed[] = $id;
                 continue;
             }
@@ -50,7 +52,8 @@ final readonly class ComputeMissingRoutes
                 foreach ($trip->getSegments() as $segment) {
                     $this->entityManager->refresh($segment);
                 }
-                if (TripStatus::Published !== $trip->getStatus() || null !== $trip->getDistanceM() || self::cities($trip) !== $cities) {
+                $known = null !== $trip->getDistanceM() && !$trip->isDistanceEstimated();
+                if (TripStatus::Published !== $trip->getStatus() || $known || self::cities($trip) !== $cities) {
                     return false;
                 }
                 $this->routes->apply($trip, $legs);
@@ -58,7 +61,9 @@ final readonly class ComputeMissingRoutes
 
                 return true;
             });
-            if ($saved) {
+            if ($saved && $estimate) {
+                $report->estimated[] = $id;
+            } elseif ($saved) {
                 $report->computed[] = $id;
             } else {
                 $report->skipped[] = $id;

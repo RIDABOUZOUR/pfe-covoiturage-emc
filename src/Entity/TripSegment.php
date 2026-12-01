@@ -40,6 +40,10 @@ class TripSegment
     #[ORM\Column(nullable: true)]
     private ?int $distanceM = null;
 
+    /** US-30 : distance estimée à vol d'oiseau × 1,3, faute d'itinéraire routier. */
+    #[ORM\Column(options: ['default' => false])]
+    private bool $distanceEstimated = false;
+
     /** Prix par place, en centimes de dirham. */
     #[ORM\Column]
     private int $priceCents;
@@ -90,9 +94,15 @@ class TripSegment
         return $this->distanceM;
     }
 
-    public function setDistanceM(?int $distanceM): void
+    public function setDistanceM(?int $distanceM, bool $estimated = false): void
     {
         $this->distanceM = $distanceM;
+        $this->distanceEstimated = null !== $distanceM && $estimated;
+    }
+
+    public function isDistanceEstimated(): bool
+    {
+        return $this->distanceEstimated;
     }
 
     public function getPriceCents(): int

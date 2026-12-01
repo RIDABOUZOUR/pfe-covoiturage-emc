@@ -13,7 +13,10 @@ final class MissingRoutesReport
     /** @var list<int> itinéraire enregistré */
     public array $computed = [];
 
-    /** @var list<int> un tronçon n'a pas pu être calculé : le trajet reste sans distance */
+    /** @var list<int> OSRM indisponible : distance estimée à vol d'oiseau enregistrée (US-30) */
+    public array $estimated = [];
+
+    /** @var list<int> rien de mieux à enregistrer : ville sans position, ou OSRM encore en panne pour un trajet estimé */
     public array $failed = [];
 
     /** @var list<int> modifié, annulé ou déjà calculé entre-temps : rien n'est écrit */

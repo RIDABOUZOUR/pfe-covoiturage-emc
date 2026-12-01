@@ -225,7 +225,8 @@ class TripRepository extends ServiceEntityRepository
     }
 
     /**
-     * US-29 : trajets publiés dont l'itinéraire n'a pas été calculé (publiés pendant une panne, ou de démonstration).
+     * US-29 : trajets publiés dont l'itinéraire n'a pas été calculé (de démonstration, ville sans position) ;
+     * US-30 : et ceux dont la distance n'est qu'estimée (publiés pendant une panne d'OSRM).
      *
      * @return list<int>
      */
@@ -235,7 +236,7 @@ class TripRepository extends ServiceEntityRepository
         $ids = array_map(intval(...), $this->createQueryBuilder('t')
             ->select('t.id')
             ->where('t.status = :published')
-            ->andWhere('t.distanceM IS NULL')
+            ->andWhere('t.distanceM IS NULL OR t.distanceEstimated = true')
             ->setParameter('published', TripStatus::Published)
             ->orderBy('t.departureAt', 'ASC')
             ->addOrderBy('t.id', 'ASC')

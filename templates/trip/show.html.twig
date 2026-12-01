@@ -15,6 +15,7 @@
     {% if banner %}
         <p class="notice notice-warning trip-banner" role="status"><twig:Icon name="ban" />{{ banner }}</p>
     {% endif %}
+    {{ include('trip/_estimated_banner.html.twig') }}
     {% if app.user and app.user.id == trip.driver.id %}
         <p class="notice notice-info own-trip"><twig:Icon name="info" /><span>C'est votre trajet. <a href="{{ path('app_driver_trip_show', {id: trip.id}) }}">Le gérer</a></span></p>
     {% endif %}
@@ -30,7 +31,7 @@
                     {{ include('trip/_route_stops.html.twig', {from: quote ? quote.boarding.position : null, to: quote ? quote.alighting.position : null}) }}
                 </div>
 
-                {% if map %}<twig:TripMap :map="map" />{% endif %}
+                {% if map %}<twig:TripMap :map="map" :estimated="trip.distanceEstimated" />{% endif %}
 
                 <div class="table-scroll segments-table">
                     <table class="trip-segments">
@@ -118,7 +119,12 @@
                         <dt>Véhicule</dt>
                         <dd class="vehicle">{{ trip.vehicle.brand }} {{ trip.vehicle.model }}, {{ trip.vehicle.color|lower }}</dd>
                     </div>
-                    {% if trip.distanceM is not null and trip.durationS is not null %}
+                    {% if trip.distanceM is not null and trip.distanceEstimated %}
+                        <div>
+                            <dt>Itinéraire</dt>
+                            <dd class="route-length">≈&nbsp;{{ trip.distanceM|km }}, estimation à vol d'oiseau</dd>
+                        </div>
+                    {% elseif trip.distanceM is not null and trip.durationS is not null %}
                         <div>
                             <dt>Itinéraire</dt>
                             <dd class="route-length">{{ trip.distanceM|km }} par la route, environ {{ trip.durationS|drive_time }} de conduite</dd>

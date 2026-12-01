@@ -14,7 +14,9 @@
                 · le {{ trip.departureAt|format_datetime(pattern: 'EEEE d MMMM yyyy', locale: 'fr') }}
                 · {{ trip.vehicle }}
                 · {{ trip.totalSeats }} {{ trip.totalSeats > 1 ? 'places proposées' : 'place proposée' }}
-                {% if trip.distanceM is not null and trip.durationS is not null %}
+                {% if trip.distanceM is not null and trip.distanceEstimated %}
+                    · <span class="route-length">≈&nbsp;{{ trip.distanceM|km }} (estimation)</span>
+                {% elseif trip.distanceM is not null and trip.durationS is not null %}
                     · <span class="route-length">{{ trip.distanceM|km }}, environ {{ trip.durationS|drive_time }} de route</span>
                 {% endif %}
             </p>
@@ -27,6 +29,7 @@
         {% endif %}
     </div>
 
+    {{ include('trip/_estimated_banner.html.twig') }}
     {% if trip.cancelledAt %}
         <p class="notice notice-danger trip-cancelled"><twig:Icon name="ban" /><span>Annulé le {{ trip.cancelledAt|format_datetime(pattern: 'd MMMM yyyy à HH:mm', locale: 'fr') }}
             {%- if trip.cancellationReason %} · motif : {{ trip.cancellationReason }}{% endif %}</span></p>
@@ -53,7 +56,7 @@
                     {% for segment in trip.segments %}
                         <tr data-segment="{{ segment.position }}">
                             <th scope="row">{{ segment.fromStop.city.name }} → {{ segment.toStop.city.name }}
-                                {%- if segment.distanceM is not null %} <span class="segment-distance">{{ segment.distanceM|km }}</span>{% endif %}</th>
+                                {%- if segment.distanceM is not null %} <span class="segment-distance">{{ segment.distanceEstimated ? '≈ ' : '' }}{{ segment.distanceM|km }}</span>{% endif %}</th>
                             <td>{{ segment.fromStop.departureAt|date('H:i') }} → {{ segment.toStop.arrivalAt|date('H:i') }}</td>
                             <td>{{ segment.priceCents|dh }}</td>
                             <td>{{ segment.capacity }}</td>
@@ -72,7 +75,7 @@
                 <twig:Icon name="map-pin" />
                 <h2 id="map-title">Carte du trajet</h2>
             </div>
-            <twig:TripMap :map="map" />
+            <twig:TripMap :map="map" :estimated="trip.distanceEstimated" />
         </section>
     {% endif %}
 

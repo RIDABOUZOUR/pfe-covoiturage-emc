@@ -15,7 +15,8 @@ use App\Entity\Trip;
  *    bouton « Suggérer les prix ») ;
  * 2. apply(), dans la transaction : distance de chaque tronçon, sommes sur le trajet, tracés mis bout à bout.
  *
- * Si un seul tronçon manque, rien n'est enregistré : le trajet est publié sans distance (US-30 l'estimera).
+ * Un tronçon que le service n'a pas pu calculer est estimé à vol d'oiseau × 1,3 (US-30) : la distance est alors
+ * marquée estimée, sans durée ni tracé. Seule une ville sans position laisse le trajet sans distance.
  */
 final readonly class TripRouteCalculator
 {
@@ -78,12 +79,14 @@ final readonly class TripRouteCalculator
 
         $distance = 0;
         $duration = 0;
+        $estimated = false;
         $geometry = [];
         foreach ($segments as $i => $segment) {
             $leg = $legs[$i];
-            $segment->setDistanceM($leg->distanceM);
+            $segment->setDistanceM($leg->distanceM, $leg->estimated);
             $distance += $leg->distanceM;
-            $duration += $leg->durationS;
+            $duration += $leg->durationS ?? 0;
+            $estimated = $estimated || $leg->estimated;
             // Le dernier point d'un tronçon est le premier du suivant : on ne le garde qu'une fois.
             $points = $leg->geometry;
             if ([] !== $geometry && [] !== $points && end($geometry) === $points[0]) {
@@ -91,6 +94,8 @@ final readonly class TripRouteCalculator
             }
             array_push($geometry, ...$points);
         }
-        $trip->setRoute($distance, $duration, json_encode($geometry, \JSON_THROW_ON_ERROR));
+
+        // US-30 : un seul tronçon estimé suffit : pas de durée ni de tracé (la carte relie les étapes en ligne droite).
+        $trip->setRoute($distance, $estimated ? null : $duration, $estimated ? null : json_encode($geometry, \JSON_THROW_ON_ERROR), $estimated);
     }
 }

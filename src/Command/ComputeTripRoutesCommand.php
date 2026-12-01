@@ -9,10 +9,11 @@ use Symfony\Component\Console\Command\Command;
 use Symfony\Component\Console\Style\SymfonyStyle;
 
 /**
- * US-29 : calcule à la main l'itinéraire des trajets publiés qui n'en ont pas (démonstration, panne d'OSRM).
+ * US-29 : calcule à la main l'itinéraire des trajets publiés qui n'en ont pas (démonstration) ;
+ * US-30 : et remplace les distances estimées pendant une panne d'OSRM.
  * Jamais lancée automatiquement : chaque tronçon jamais vu est une demande au serveur OSRM public.
  */
-#[AsCommand(name: 'app:trips:route', description: 'Calcule la distance, la durée et le tracé des trajets publiés qui n\'en ont pas')]
+#[AsCommand(name: 'app:trips:route', description: 'Calcule la distance, la durée et le tracé des trajets publiés qui n\'en ont pas ou dont la distance est estimée')]
 final readonly class ComputeTripRoutesCommand
 {
     public function __construct(private ComputeMissingRoutes $computeMissingRoutes)
@@ -39,11 +40,14 @@ final readonly class ComputeTripRoutesCommand
             return Command::SUCCESS;
         }
 
-        foreach ($report->failed as $id) {
-            $io->warning(\sprintf('#%d %s : un tronçon n\'a pas pu être calculé, le trajet reste sans distance.', $id, $report->itineraries[$id]));
+        foreach ($report->estimated as $id) {
+            $io->warning(\sprintf('#%d %s : OSRM indisponible, distance estimée à vol d\'oiseau. Relancez la commande plus tard.', $id, $report->itineraries[$id]));
         }
-        $io->success(\sprintf('%d trajet(s) : %d calculé(s), %d sans itinéraire, %d modifié(s) entre-temps.', $count, \count($report->computed), \count($report->failed), \count($report->skipped)));
+        foreach ($report->failed as $id) {
+            $io->warning(\sprintf('#%d %s : itinéraire toujours indisponible (OSRM en panne ou ville sans position).', $id, $report->itineraries[$id]));
+        }
+        $io->success(\sprintf('%d trajet(s) : %d calculé(s), %d estimé(s), %d sans itinéraire, %d modifié(s) entre-temps.', $count, \count($report->computed), \count($report->estimated), \count($report->failed), \count($report->skipped)));
 
-        return \count($report->failed) > 0 ? Command::FAILURE : Command::SUCCESS;
+        return [] === $report->failed && [] === $report->estimated ? Command::SUCCESS : Command::FAILURE;
     }
 }

@@ -891,6 +891,10 @@
     font-weight: 600;
 }
 
+.trip-map-note[hidden] {
+    display: none;
+}
+
 @media (max-width: 40rem) {
     .trip-map-canvas {
         height: 16rem;
