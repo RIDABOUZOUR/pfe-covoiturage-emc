@@ -726,3 +726,31 @@ Les plus récentes en bas.
 - **Correction** : une demande par fenêtre de **2 secondes**, pour `nominatim` comme pour `osrm`. L'expiration tombe alors au moins une seconde après la demande, quel que soit l'instant : l'écart entre deux demandes est toujours d'au moins une seconde (vérifié par le même script : 2,16 s au minimum).
 - **Prix** : en rafale, une demande toutes les 2 secondes au lieu d'une par seconde. C'est plus strict que les conditions des services, donc conforme, et le cache rend les rafales rares.
 - **Écarté** : un stockage précis à la milliseconde (Redis), qui ajouterait un service à faire tourner pour ce seul besoin.
+
+## 2026-12-01 : voir le trajet sur une carte (US-29)
+
+### Carte et fond de carte
+- **Décision** : Leaflet 1.9.4, installé par AssetMapper (`importmap:require`), et tuiles OpenStreetMap (`app.map_tile_url`). La mention « © OpenStreetMap contributors », avec un lien vers la page de copyright, est affichée par le contrôle d'attribution de Leaflet. Elle reste aussi dans un `<noscript>`.
+- **Chargement à la demande** : le contrôleur `trip-map` est « lazy ». Leaflet et sa feuille de style ne se chargent que sur les pages qui ont une carte.
+- **Pages** : la fiche du trajet (passagers) et l'espace conducteur.
+- **Pas d'entité dans le gabarit** : `TripMapReader` prépare un `TripMapView`, qui contient les étapes placées, leur rôle et le tracé décodé.
+
+### Affichage
+- **Repères dessinés** (`circleMarker`) : départ et arrivée pleins, étapes en anneau, comme la frise du site. Pas d'images, donc pas de chemin d'icône à résoudre sans outil de bundle.
+- **Cadrage** : `fitBounds` sur le tracé et les repères, avec une marge et un pas de zoom d'un quart (`zoomSnap`), pour que le trajet remplisse la carte.
+- **Molette coupée** : faire défiler la page ne zoome pas la carte. Les boutons + et − restent.
+- **Accessibilité** : la carte est une région nommée (« Carte du trajet Agadir → … »). L'itinéraire en texte, juste à côté, en est l'équivalent.
+- **Ville sans position** : ignorée sur la carte. Sans deux étapes placées, pas de carte.
+
+### Sans tracé routier
+- **Décision** : quand le trajet n'a pas de tracé enregistré (panne d'OSRM à la publication, trajet ancien), les étapes sont reliées par des lignes droites en pointillé, avec la note « Tracé routier indisponible ». US-30 ajoutera l'estimation de la distance.
+- **Bug corrigé pendant la vérification** : le tracé absent était passé comme `null`, que le type Array des valeurs Stimulus refuse. La carte restait grise. Il est maintenant passé comme une liste vide, et un test le vérifie.
+
+### Tracé simplifié
+- **Décision** : le tracé `overview=simplified` d'OSRM (US-28) suffit à l'échelle d'une région : quelques dizaines de points par tronçon, fidèles à la route au zoom de la carte. Pas de tracé complet, qui serait plus lourd en base et dans la page.
+
+### Commande `app:trips:route`
+- **Décision** : elle calcule l'itinéraire des trajets publiés qui n'ont pas de distance (démonstration, panne). Options : `--dry-run` et `--limit`.
+- **Lancement à la main seulement** : ni `app:demo:load` ni le Scheduler ne la lancent, parce que chaque tronçon jamais vu est une demande au serveur public.
+- **Concurrence** : les demandes HTTP ont lieu avant le verrou. Le trajet est ensuite verrouillé et relu, et rien n'est écrit s'il a été modifié, annulé ou calculé entre-temps.
+- **Constaté** : sur les données de démonstration, 6 trajets ont été calculés avec 13 demandes, espacées d'environ 2,1 s, ce qui confirme la correction du limiteur.

@@ -26,8 +26,9 @@ Un conducteur publie un trajet avec des étapes, par exemple Agadir → Essaouir
 | Profil public : notes conducteur et passager, trajets effectués et annulés, avis reçus | US-26 |
 | Back-office : bouton « Localiser » qui trouve la position d'une ville (Nominatim, avec cache et une demande par seconde) | US-27 |
 | Prix suggéré par tronçon selon la distance routière (OSRM, 0,70 DH par km), distance et durée du trajet enregistrées | US-28 |
+| Carte du trajet : tracé routier et étapes (Leaflet, tuiles OpenStreetMap), sur la fiche et dans l'espace conducteur | US-29 |
 
-Pas encore faits : la carte (US-29), l'estimation de secours sans service de carte (US-30) et les emails aux passagers.
+Pas encore faits : l'estimation de secours sans service de carte (US-30) et les emails aux passagers.
 
 ## Stack
 
@@ -83,6 +84,7 @@ Dans le conteneur `php`, `DATABASE_URL` et `MAILER_DSN` pointent déjà vers `db
 docker compose exec php composer install
 docker compose exec php php bin/console doctrine:migrations:migrate -n
 docker compose exec php php bin/console app:demo:load
+docker compose exec php php bin/console app:trips:route   # facultatif : tracés routiers des cartes (US-29)
 ```
 
 `composer install` installe aussi les assets JavaScript (`importmap:install`). Vous pouvez relancer `app:demo:load` sans risque : la commande ne crée pas de doublons.
@@ -156,6 +158,8 @@ Clôture des trajets terminés (US-23) : elle tourne seule dans le service `work
 Localisation des villes (US-27) : le bouton « Localiser » du back-office interroge Nominatim (OpenStreetMap). L'application s'identifie par la variable `NOMINATIM_USER_AGENT` ; pour un déploiement réel, mettez-y le nom de l'application et un contact, dans `.env.local`. Les réponses sont conservées dans la table `geocode_cache`, et les tests n'appellent jamais Nominatim.
 
 Prix suggérés (US-28) : le bouton « Suggérer les prix » du formulaire de trajet interroge le serveur OSRM public (`OSRM_URL`), une demande par tronçon jamais vu, une par seconde au plus. Les itinéraires sont conservés dans la table `route_cache`, et les tests n'appellent jamais OSRM.
+
+Carte des trajets (US-29) : les trajets de démonstration n'ont pas d'itinéraire, et leur carte relie donc les étapes en ligne droite. Pour afficher le tracé routier, lancez une fois `php bin/console app:trips:route` (ou `--dry-run` pour voir ce qui serait calculé). Cela prend environ 30 secondes, à raison d'une demande à OSRM toutes les 2 secondes.
 
 `.env.example` pointe déjà vers MySQL sur `127.0.0.1:3307`. Pour recevoir les emails dans Mailpit, mettez `MAILER_DSN=smtp://127.0.0.1:1025` dans `.env` ou dans `.env.local`.
 
