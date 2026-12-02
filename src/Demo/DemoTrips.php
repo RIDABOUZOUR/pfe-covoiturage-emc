@@ -65,6 +65,19 @@ final class DemoTrips
     }
 
     /**
+     * Comptes de démonstration sans véhicule : passagers seulement (US-03), pour montrer qu'on n'est conducteur
+     * qu'à partir de son premier véhicule.
+     *
+     * @return list<array{email: string, firstName: string, lastName: string, phone: string}>
+     */
+    public static function passengers(): array
+    {
+        return [
+            ['email' => 'nadia.chraibi@example.test', 'firstName' => 'Nadia', 'lastName' => 'Chraibi', 'phone' => '+212600000004'],
+        ];
+    }
+
+    /**
      * Réservations de démonstration (US-15). La clé d'idempotence est fixe : relancer la commande retrouve la
      * réservation au lieu d'en créer une autre. « trip » est le rang du trajet du conducteur, par date de départ.
      *
@@ -76,6 +89,8 @@ final class DemoTrips
             ['passenger' => 'salma.bennani@example.test', 'driver' => 'youssef.alaoui@example.test', 'trip' => 0, 'from' => 'Agadir', 'to' => 'Essaouira', 'seats' => 1, 'key' => '6f0c1e52-6c1b-4c39-9a51-3c3f0f9b1a01'],
             ['passenger' => 'karim.idrissi@example.test', 'driver' => 'youssef.alaoui@example.test', 'trip' => 0, 'from' => 'Safi', 'to' => 'Casablanca', 'seats' => 2, 'key' => '6f0c1e52-6c1b-4c39-9a51-3c3f0f9b1a02'],
             ['passenger' => 'youssef.alaoui@example.test', 'driver' => 'salma.bennani@example.test', 'trip' => 0, 'from' => 'Marrakech', 'to' => 'Casablanca', 'seats' => 1, 'key' => '6f0c1e52-6c1b-4c39-9a51-3c3f0f9b1a03'],
+            ['passenger' => 'nadia.chraibi@example.test', 'driver' => 'karim.idrissi@example.test', 'trip' => 0, 'from' => 'Tiznit', 'to' => 'Taroudant', 'seats' => 1, 'key' => '6f0c1e52-6c1b-4c39-9a51-3c3f0f9b1a04'],
+            ['passenger' => 'nadia.chraibi@example.test', 'driver' => 'salma.bennani@example.test', 'trip' => 1, 'from' => 'Rabat', 'to' => 'Fès', 'seats' => 1, 'key' => '6f0c1e52-6c1b-4c39-9a51-3c3f0f9b1a05'],
         ];
     }
 }

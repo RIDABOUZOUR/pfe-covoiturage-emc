@@ -84,7 +84,7 @@ final readonly class DemoLoader
         foreach (DemoTrips::drivers() as $data) {
             $driver = $this->users->findOneByEmail($data['email']);
             if (null === $driver) {
-                $driver = $this->registerDriver($data);
+                $driver = $this->registerAccount($data);
                 ++$created['drivers'];
             }
 
@@ -105,8 +105,28 @@ final readonly class DemoLoader
     }
 
     /**
-     * Réservations entre conducteurs de démo (DemoTrips::bookings), par le vrai service de réservation.
-     * Les conducteurs et leurs trajets doivent être chargés avant.
+     * Passagers de démo sans véhicule (DemoTrips::passengers, US-03).
+     *
+     * @return int nombre de comptes créés
+     */
+    public function loadPassengers(): int
+    {
+        $created = 0;
+
+        foreach (DemoTrips::passengers() as $data) {
+            if (null !== $this->users->findOneByEmail($data['email'])) {
+                continue;
+            }
+            $this->registerAccount($data);
+            ++$created;
+        }
+
+        return $created;
+    }
+
+    /**
+     * Réservations entre comptes de démo (DemoTrips::bookings), par le vrai service de réservation.
+     * Les conducteurs, leurs trajets et les passagers doivent être chargés avant.
      *
      * @return int nombre de réservations créées
      */
@@ -140,7 +160,7 @@ final readonly class DemoLoader
     /**
      * @param array{email: string, firstName: string, lastName: string, phone: string} $data
      */
-    private function registerDriver(array $data): User
+    private function registerAccount(array $data): User
     {
         $registration = new RegistrationData();
         $registration->email = $data['email'];
