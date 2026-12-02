@@ -390,6 +390,18 @@ Chaque story indique le **niveau** de l'énoncé (N1 à N4) et sa **priorité** 
 
 *N2/N3 · S*
 
+### US-32 : Recevoir une facture
+
+**En tant que** passager, **je veux** recevoir une facture quand je paie ma réservation, **afin de** garder une preuve de mon paiement.
+
+- Après le paiement, je reçois une facture PDF, jointe à l'email de confirmation et téléchargeable depuis ma réservation.
+- Si je suis remboursé (annulation, trajet annulé par le conducteur), je reçois un avoir du montant remboursé.
+- Factures et avoirs sont numérotés sans trou, par année (`FA-2026-000001`, `AV-2026-000001`), et ne changent plus une fois émis.
+- Seuls moi et l'administrateur pouvons les ouvrir.
+- Une erreur pendant l'émission ne bloque jamais la réservation ni l'annulation.
+
+*N3 · C*
+
 ---
 
 ## Questions à trancher : où les stories y répondent

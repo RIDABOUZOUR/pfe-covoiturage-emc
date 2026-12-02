@@ -4,7 +4,7 @@ Plateforme de covoiturage entre les villes d'une région marocaine. Projet de fi
 
 Un conducteur publie un trajet avec des étapes, par exemple Agadir → Essaouira → Safi → Casablanca, et fixe le prix de chaque tronçon. Un passager cherche un trajet entre deux villes, qui peuvent être des étapes intermédiaires, et voit le prix et les places de sa portion.
 
-- Spécifications métier (user stories US-01 à US-31) : [docs/PLAN.md](docs/PLAN.md)
+- Spécifications métier (user stories US-01 à US-32) : [docs/PLAN.md](docs/PLAN.md)
 - Décisions et hypothèses prises en cours de route : [docs/DECISIONS.md](docs/DECISIONS.md)
 - Énoncé : [docs/enonce/](docs/enonce/) ; diagrammes draw.io : [docs/diagrams/](docs/diagrams/)
 
