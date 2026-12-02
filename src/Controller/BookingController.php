@@ -28,6 +28,7 @@ use App\Entity\Booking;
 use App\Entity\Trip;
 use App\Entity\User;
 use App\Repository\BookingRepository;
+use App\Repository\InvoiceRepository;
 use App\Repository\ReviewRepository;
 use App\Security\Voter\BookingVoter;
 use Psr\Clock\ClockInterface;
@@ -60,6 +61,7 @@ final class BookingController extends AbstractController
         private readonly WorkflowInterface $bookingStateMachine,
         private readonly ReviewPolicy $reviewPolicy,
         private readonly ReviewRepository $reviews,
+        private readonly InvoiceRepository $invoices,
     ) {
     }
 
@@ -177,6 +179,7 @@ final class BookingController extends AbstractController
             'review_deadline' => $this->reviewPolicy->deadline($booking),
             'review_draft' => $draft,
             'review_error' => $reviewError,
+            'invoices' => $this->invoices->findForBooking($booking),
         ], new Response(status: null === $reviewError ? Response::HTTP_OK : Response::HTTP_UNPROCESSABLE_ENTITY));
     }
 

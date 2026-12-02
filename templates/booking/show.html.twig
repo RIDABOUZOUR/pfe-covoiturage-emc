@@ -61,6 +61,13 @@
                 <strong>{{ booking.totalPriceCents|dh }}</strong>
             </p>
             <p class="help-text">Donnez la référence {{ booking.reference }} au conducteur si besoin.</p>
+            {% if invoices %}
+                <ul class="booking-invoices">
+                    {% for invoice in invoices %}
+                        <li><a href="{{ path('app_invoice_pdf', {number: invoice.number}) }}" download="{{ invoice.filename }}"><twig:Icon name="file-text" size="18" />{{ invoice.type.value == 'credit_note' ? 'Télécharger l\'avoir' : 'Télécharger la facture' }} {{ invoice.number }}</a></li>
+                    {% endfor %}
+                </ul>
+            {% endif %}
             {% if cancel_quote %}
                 <a class="btn btn-danger btn-block cancel-booking-link" href="{{ path('app_booking_cancel', {reference: booking.reference}) }}"><twig:Icon name="ban" size="18" />Annuler ma réservation</a>
                 <p class="help-text cancel-booking-help">Remboursement si vous annulez aujourd'hui : {{ cancel_quote.rate }} %, soit {{ cancel_quote.amountCents|dh }}.</p>

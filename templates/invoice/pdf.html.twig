@@ -1,0 +1,99 @@
+{#- US-32 : facture ou avoir en PDF (dompdf). Tout vient de l'instantané `s`, figé à l'émission. -#}
+{%- set credit = invoice.type.value == 'credit_note' -%}
+<!doctype html>
+<html lang="fr">
+<head>
+    <meta charset="utf-8">
+    <title>{{ invoice.type.label }} {{ invoice.number }}</title>
+    <style>
+        @page { margin: 28mm 18mm 24mm; }
+        body { font-family: 'DejaVu Sans', sans-serif; font-size: 10pt; color: #1e2a32; line-height: 1.45; }
+        .brand { color: #0e5e63; font-size: 16pt; font-weight: bold; margin: 0; }
+        .muted { color: #5b6870; }
+        .head { width: 100%; border-collapse: collapse; margin-bottom: 18pt; }
+        .head td { vertical-align: top; padding: 0; }
+        .title { text-align: right; }
+        .title h1 { margin: 0; font-size: 18pt; }
+        .parties { width: 100%; border-collapse: collapse; margin-bottom: 18pt; }
+        .parties td { width: 50%; vertical-align: top; padding: 8pt 10pt; border: 1px solid #d9e0de; }
+        .label { font-size: 8pt; color: #5b6870; text-transform: uppercase; letter-spacing: .5pt; }
+        table.lines { width: 100%; border-collapse: collapse; }
+        table.lines th { text-align: left; font-size: 8.5pt; color: #5b6870; border-bottom: 1.5px solid #0e5e63; padding: 6pt 4pt; }
+        table.lines td { border-bottom: 1px solid #d9e0de; padding: 7pt 4pt; vertical-align: top; }
+        .num { text-align: right; white-space: nowrap; }
+        .total td { border-bottom: none; font-weight: bold; font-size: 12pt; padding-top: 10pt; }
+        .note { margin-top: 18pt; padding: 8pt 10pt; background: #e3efee; }
+        .foot { position: fixed; bottom: -14mm; left: 0; right: 0; font-size: 8pt; color: #5b6870; text-align: center; }
+    </style>
+</head>
+<body>
+<div class="foot">{{ s.issuer.name }} · {{ s.issuer.address }} · {{ s.issuer.ice }} — Paiement simulé : document de démonstration.</div>
+
+<table class="head">
+    <tr>
+        <td>
+            <p class="brand">{{ s.issuer.name }}</p>
+            <div class="muted">{{ s.issuer.address }}<br>{{ s.issuer.ice }}</div>
+        </td>
+        <td class="title">
+            <h1>{{ invoice.type.label }}</h1>
+            <div><strong>{{ invoice.number }}</strong></div>
+            <div class="muted">Émis le {{ invoice.issuedAt|format_datetime(pattern: 'd MMMM yyyy', locale: 'fr') }}</div>
+            {% if credit and s.creditedNumber %}<div class="muted">Avoir sur la facture {{ s.creditedNumber }}</div>{% endif %}
+        </td>
+    </tr>
+</table>
+
+<table class="parties">
+    <tr>
+        <td>
+            <div class="label">Client</div>
+            <strong>{{ s.recipient.name }}</strong><br>{{ s.recipient.email }}
+        </td>
+        <td>
+            <div class="label">Réservation</div>
+            <strong>{{ s.booking.reference }}</strong><br>
+            {{ s.booking.fromAt|format_datetime(pattern: 'EEEE d MMMM yyyy', locale: 'fr') }}
+        </td>
+    </tr>
+</table>
+
+<table class="lines">
+    <thead>
+        <tr>
+            <th>Désignation</th>
+            <th class="num">Places</th>
+            <th class="num">Prix par place</th>
+            <th class="num">Montant</th>
+        </tr>
+    </thead>
+    <tbody>
+        <tr>
+            <td>
+                Covoiturage {{ s.booking.portion }}<br>
+                <span class="muted">Départ {{ s.booking.fromAt|date('H:i') }}, arrivée {{ s.booking.toAt|date('H:i') }}</span>
+            </td>
+            <td class="num">{{ s.booking.seats }}</td>
+            <td class="num">{{ s.booking.unitPriceCents|dh }}</td>
+            <td class="num">{{ s.booking.totalCents|dh }}</td>
+        </tr>
+        {% if credit %}
+            <tr>
+                <td colspan="3">Remboursement{% if s.reason %} — {{ s.reason }}{% endif %}</td>
+                <td class="num">− {{ s.amountCents|dh }}</td>
+            </tr>
+        {% endif %}
+        <tr class="total">
+            <td colspan="3" class="num">{{ credit ? 'Total remboursé' : 'Total payé' }}</td>
+            <td class="num">{{ s.amountCents|dh }}</td>
+        </tr>
+    </tbody>
+</table>
+
+<div class="note">
+    {% if credit %}Remboursé{% else %}Payé{% endif %} par carte{% if s.payment.cardLast4 %} •••• {{ s.payment.cardLast4 }}{% endif %}
+    le {{ s.payment.at|format_datetime(pattern: "d MMMM yyyy 'à' HH:mm", locale: 'fr') }}, transaction {{ s.payment.reference }}.<br>
+    Pas de TVA : la plateforme ne prélève aucun frais de service.
+</div>
+</body>
+</html>
