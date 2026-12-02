@@ -1,7 +1,46 @@
 # Journal des décisions
 
 Décisions et hypothèses prises quand l'énoncé ou les user stories (docs/PLAN.md) laissent un point ouvert.
-Les plus récentes en bas.
+Les plus récentes en bas, sauf la synthèse des « Questions à trancher » ci-dessous.
+
+---
+
+## 2026-12-02 : réponses aux « Questions à trancher » du sujet
+
+Synthèse des réponses aux cinq questions de l'énoncé ([docs/enonce/sujet-3-covoiturage.md](enonce/sujet-3-covoiturage.md)). Le détail et les cas limites sont dans les sections datées citées pour chacune.
+
+### Une place libérée à une étape intermédiaire peut-elle être revendue pour la suite du trajet ?
+- **Oui.** Les places sont comptées par tronçon (`trip_segment.seats_booked`), et non par trajet. Un passager Agadir → Essaouira n'occupe que le premier tronçon : la même place se vend pour Essaouira → Casablanca.
+- Une portion est réservable si min(capacity − seats_booked) sur ses tronçons ≥ places demandées. Quand un passager annule, ses places sont rendues sur les seuls tronçons de sa portion, sous le même verrou que la réservation.
+- **Pourquoi** : c'est tout l'intérêt d'un trajet à étapes. Un comptage par trajet laisserait des sièges vides sur la moitié du parcours.
+- Voir « rechercher un trajet (US-13) », section « Places comptées sur la portion », et « annuler sa réservation (US-22) », section « Places rendues, sous le même verrou ».
+
+### Comment se calcule le prix d'une portion de trajet ?
+- **Somme des prix des tronçons couverts × nombre de places.** Le conducteur fixe un prix par tronçon à la publication. Un prix suggéré (0,70 DH/km, distance OSRM ou estimée) l'aide, sans s'imposer.
+- Le montant est **figé** sur la réservation (`total_price_cents`). Un changement de prix ultérieur ne touche pas les réservations existantes, et après la première réservation les prix ne changent plus.
+- **Pourquoi** : la somme est additive, prix(a, c) = prix(a, b) + prix(b, c). Réserver en deux morceaux ne coûte jamais moins cher, et le calcul est transparent pour le passager.
+- Voir « fixer le prix de chaque tronçon (US-09) », section « Prix d'une portion = somme de ses tronçons ».
+
+### Que se passe-t-il quand le conducteur modifie un horaire ou supprime une étape après des réservations ?
+- **Sans réservation**, tout est modifiable : villes, ordre, prix, véhicule, places.
+- **Après la première réservation**, seuls les horaires peuvent bouger, de **30 minutes au plus** par rapport à l'horaire annoncé (`planned_at`). Les villes, et donc les étapes, ne se suppriment plus, et les prix sont figés. Chaque passager dont la portion bouge reçoit un email (US-31).
+- Pour un changement plus important, le conducteur **annule le trajet**. Toutes les réservations sont alors remboursées à 100 %, les passagers sont prévenus par email et reçoivent un avoir (US-12, US-32).
+- **Pourquoi** : supprimer l'étape de montée ou de descente d'un passager le laisserait sans trajet. Le cadre « léger décalage ou annulation remboursée » protège le passager et reste simple à appliquer.
+- Voir « modifier un trajet après des réservations (US-11) » et « annuler un trajet (US-12) ».
+
+### Un passager peut-il réserver plusieurs places en une fois ?
+- **Oui, de 1 à 4 places**, sur la même portion, en une réservation et un paiement. C'est **tout ou rien** : s'il manque une place sur un seul tronçon, rien n'est réservé, et le message indique combien il en reste.
+- La base le garantit aussi (`CHECK seats BETWEEN 1 AND 4`). Le prix est celui de la portion multiplié par le nombre de places.
+- **Pourquoi** : un passager voyage souvent avec un proche. La limite de 4 places évite qu'un seul compte bloque une voiture entière.
+- Voir « réserver une portion (US-15, US-16, US-18, US-19) », section « 1 à 4 places, toutes ou aucune ».
+
+### Qui note qui, et quand ?
+- **Le passager note le conducteur** (US-24), et **le conducteur note chacun de ses passagers** (US-25). Un passager ne note pas un autre passager.
+- Chaque note va de 1 à 5, avec un commentaire facultatif. Il y a un seul avis par réservation et par sens, définitif.
+- **Quand** : une fois le trajet clos (réservation « effectuée », au plus 5 minutes après l'arrivée), et pendant **14 jours** après l'arrivée. Une réservation annulée ne se note pas.
+- Les notes moyennes, conducteur et passager, sont affichées sur le profil public (US-26).
+- **Pourquoi** : seuls ceux qui ont réellement voyagé ensemble peuvent se noter, et le délai garde des avis récents et fiables.
+- Voir « noter le conducteur et ses passagers (US-24, US-25) ».
 
 ---
 
