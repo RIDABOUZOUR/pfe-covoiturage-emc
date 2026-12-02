@@ -12,6 +12,11 @@ parameters:
     app.map_attribution: '© <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors'
     # US-31 : expéditeur des emails aux passagers, à remplacer par une vraie adresse en production (MAILER_FROM).
     env(MAILER_FROM): 'Covoiturage régional <no-reply@covoiturage.test>'
+    # US-32 : émetteur des factures. Valeurs fictives de démonstration, à compléter avant toute mise en service.
+    app.company:
+        name: 'Covoiturage régional'
+        address: 'Adresse à compléter, Agadir, Maroc'
+        ice: 'ICE à compléter'
 
 services:
     # default configuration for services in *this* file
