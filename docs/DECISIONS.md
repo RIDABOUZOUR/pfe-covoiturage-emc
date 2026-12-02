@@ -810,3 +810,36 @@ Les plus récentes en bas.
 - Les quatre emails sont arrivés dans Mailpit, en HTML et en texte.
 - Mailpit arrêté pendant une annulation : l'annulation a réussi sans erreur, et l'email est passé dans `failed` après 3 réessais. Il est reparti avec `messenger:failed:retry` une fois Mailpit relancé.
 - **Bug corrigé** : dans la version texte de « Horaires modifiés », les lignes de la montée et de la descente étaient collées. Le test vérifie maintenant les retours à la ligne.
+
+## 2026-12-02 : facture et avoir du passager (US-32)
+
+### Une pièce par paiement, pour le passager seulement
+- **Décision** : chaque débit (US-17) donne une **facture**, et chaque remboursement supérieur à 0 (US-22, ou trajet annulé par le conducteur, US-12) donne un **avoir** du montant remboursé. Un index unique sur `invoice.payment_id` garantit une seule pièce par paiement.
+- **Pourquoi l'avoir** : sans lui, une facture remboursée resterait due en comptabilité.
+- **Pas de facture au conducteur** : la plateforme ne lui verse rien dans l'application (paiement simulé), et ce cas a été écarté du périmètre.
+- **Pas de TVA** : la plateforme ne prélève aucun frais de service. La facture le mentionne.
+
+### Numérotation continue, par série et par année
+- **Décision** : `FA-2026-000001` pour les factures, `AV-2026-000001` pour les avoirs. L'année est celle du Maroc au moment de l'émission.
+- **Sans trou ni doublon** : le numéro est pris dans `invoice_sequence` (série, année, dernier numéro). La ligne est créée par `INSERT IGNORE`, sans heurter une création concurrente, puis relue sous verrou `PESSIMISTIC_WRITE`, dans la même transaction que la facture.
+- **Hors du verrou du trajet** : l'émission a lieu **après** l'enregistrement de la réservation (abonnés à `BookingConfirmed`, `BookingCancelledByPassenger` et `TripCancelled`). Le compteur, commun à toutes les réservations, ne ralentit donc jamais la course aux places (US-18).
+
+### Instantané figé, PDF recalculé
+- **Décision** : la facture enregistre à l'émission un instantané JSON : émetteur, nom et email du passager, réservation, portion, horaires, places, prix par place, paiement et motif de l'avoir. Un nom ou un prix modifié ensuite ne change pas une pièce émise. C'est testé.
+- **PDF à la demande** : `InvoicePdf` rend le PDF avec dompdf depuis cet instantané. Rien n'est stocké sur disque, et le même instantané donne toujours le même document.
+- **dompdf** : bibliothèque en PHP pur, sans service externe. Les ressources distantes sont coupées (`isRemoteEnabled: false`), et la police DejaVu Sans affiche les accents et « → ».
+- **Émetteur fictif** : `app.company` (nom, adresse, ICE) est marqué « à compléter ». Aucune donnée réelle n'est mise dans le dépôt.
+
+### Jamais bloquant
+- **Décision** : une erreur d'émission est journalisée et ne remonte pas. La réservation ou l'annulation reste valide, dans le même esprit qu'US-30 et US-31.
+- **Rattrapage** : `app:invoices:issue` émet les pièces manquantes, du plus ancien paiement au plus récent, donc la facture avant son avoir (`--dry-run`, `--limit`). Elle est idempotente.
+- **Ordre avec l'email** : l'abonné des factures a la priorité 10, et celui des emails (US-31) la priorité 0. La pièce existe donc quand l'email la joint. Sans pièce, ou si le PDF ne peut pas être rendu, l'email part sans pièce jointe.
+
+### Accès
+- **Décision** : `/factures/{numero}.pdf` est réservé au passager destinataire et à l'administrateur (`InvoiceVoter`). Un autre utilisateur reçoit 403, et un visiteur est renvoyé vers la connexion.
+- **Liens** : « Télécharger la facture » et « Télécharger l'avoir » sur la page de réservation. Une liste en lecture seule dans le back-office, puisqu'une pièce émise ne se modifie ni ne se supprime.
+
+### Constaté à la vérification manuelle
+- Une réservation de 240 DH a donné `FA-2026-000001`, jointe à l'email de confirmation (24 Ko) et téléchargeable. L'annulation a donné `AV-2026-000001` (« Avoir sur la facture FA-2026-000001 »), jointe à l'email d'annulation. Le conducteur reçoit 403 sur la facture de la passagère.
+- **Bug corrigé** : dans le PDF, les en-têtes des colonnes chiffrées n'étaient pas alignés à droite.
+- Après la vérification, les pièces de test et les compteurs ont été supprimés. Les numéros réels commencent donc à 000001.

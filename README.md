@@ -29,6 +29,7 @@ Un conducteur publie un trajet avec des étapes, par exemple Agadir → Essaouir
 | Carte du trajet : tracé routier et étapes (Leaflet, tuiles OpenStreetMap), sur la fiche et dans l'espace conducteur | US-29 |
 | Sans service de carte : distance estimée à vol d'oiseau × 1,3 et signalée, prix suggéré sur estimation, jamais de page d'erreur | US-30 |
 | Emails aux passagers : réservation confirmée, horaires décalés, trajet annulé, annulation confirmée (envoi asynchrone) | US-31 |
+| Facture PDF du passager après le paiement, avoir après un remboursement, jointes aux emails et téléchargeables | US-32 |
 
 Toutes les user stories de [docs/PLAN.md](docs/PLAN.md) sont faites.
 
@@ -156,6 +157,8 @@ php bin/phpunit
 ```
 
 Clôture des trajets terminés (US-23) et emails aux passagers (US-31) : ils passent par le service `worker` de Docker Compose. En local, lancez le worker en arrière-plan avec `symfony run -d php bin/console messenger:consume async scheduler_default` ; les emails arrivent alors dans Mailpit (http://127.0.0.1:8025). On peut aussi clôturer à la main avec `php bin/console app:trips:complete`. Un email qui a échoué (serveur d'emails en panne) se relance avec `php bin/console messenger:failed:retry`.
+
+Factures (US-32) : chaque paiement donne une facture (`FA-2026-000001`), chaque remboursement un avoir (`AV-…`). Le passager les télécharge depuis sa réservation, et l'administrateur les retrouve dans le back-office (menu Factures). Les réservations de démonstration n'en ont pas : `php bin/console app:invoices:issue` les émet (`--dry-run` pour voir combien). L'émetteur affiché (`app.company` dans `config/services.yaml`) est fictif.
 
 Localisation des villes (US-27) : le bouton « Localiser » du back-office interroge Nominatim (OpenStreetMap). L'application s'identifie par la variable `NOMINATIM_USER_AGENT` ; pour un déploiement réel, mettez-y le nom de l'application et un contact, dans `.env.local`. Les réponses sont conservées dans la table `geocode_cache`, et les tests n'appellent jamais Nominatim.
 
