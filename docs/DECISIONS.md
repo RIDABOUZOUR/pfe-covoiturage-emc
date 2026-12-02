@@ -812,6 +812,10 @@ Les plus récentes en bas.
 - Mailpit arrêté pendant une annulation : l'annulation a réussi sans erreur, et l'email est passé dans `failed` après 3 réessais. Il est reparti avec `messenger:failed:retry` une fois Mailpit relancé.
 - **Bug corrigé** : dans la version texte de « Horaires modifiés », les lignes de la montée et de la descente étaient collées. Le test vérifie maintenant les retours à la ligne.
 
+### Lien « Voir ma réservation » hors requête web
+- **Constat** : un email créé en ligne de commande (`app:demo:load`) pointait vers `http://localhost/reservations/…`, sans port, donc vers une page inexistante. Sans requête, le routeur prend `DEFAULT_URI`, qui valait `http://localhost`.
+- **Décision** : `DEFAULT_URI=http://127.0.0.1:8080`, l'adresse de l'application Docker, dans `.env` et dans l'environnement des conteneurs `php` et `worker`. Avec `symfony serve`, il faut la changer dans `.env.local`. En test, `http://covoiturage.test:8080` vérifie que le port est bien repris.
+
 ## 2026-12-02 : facture et avoir du passager (US-32)
 
 ### Une pièce par paiement, pour le passager seulement
