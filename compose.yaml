@@ -1,5 +1,5 @@
 # Dev : `docker compose up -d db mailpit` (Symfony tourne en local avec `symfony serve`).
-# Application complète (niveau 5) : `docker compose up -d --build` puis http://127.0.0.1:8080
+# Application complète (niveau 5) : `docker compose up -d --build` installe tout (entrypoint.sh) puis http://127.0.0.1:8080
 # Identifiants de développement uniquement, jamais réutilisés ailleurs.
 services:
   db:
@@ -43,6 +43,13 @@ services:
         condition: service_healthy
       mailpit:
         condition: service_started
+    # Prêt quand entrypoint.sh a fini : composer install, migrations, données de démonstration.
+    healthcheck:
+      test: ["CMD", "test", "-f", "/var/www/app/var/.installed"]
+      interval: 5s
+      timeout: 3s
+      retries: 3
+      start_period: 15m
 
   # US-23 : tâches récurrentes du Scheduler (clôture des trajets terminés toutes les 5 minutes).
   # US-31 : envoi des emails aux passagers mis en file (transport async), avec réessais.
@@ -61,6 +68,9 @@ services:
     depends_on:
       db:
         condition: service_healthy
+      # Pas de worker avant la fin des migrations.
+      php:
+        condition: service_healthy
 
   web:
     image: nginx:1.27-alpine
@@ -70,7 +80,8 @@ services:
       - ./public:/var/www/app/public:ro,z
       - ./docker/nginx/default.conf:/etc/nginx/conf.d/default.conf:ro,z
     depends_on:
-      - php
+      php:
+        condition: service_healthy
 
 volumes:
   db_data:

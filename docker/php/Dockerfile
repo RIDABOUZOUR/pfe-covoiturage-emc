@@ -11,3 +11,9 @@ RUN apk add --no-cache icu-libs icu-data-full libzip \
 COPY --from=composer:2 /usr/bin/composer /usr/bin/composer
 
 WORKDIR /var/www/app
+
+# Niveau 5 : installation automatique au démarrage du conteneur php (voir entrypoint.sh).
+COPY entrypoint.sh /usr/local/bin/app-entrypoint
+RUN chmod +x /usr/local/bin/app-entrypoint
+ENTRYPOINT ["app-entrypoint"]
+CMD ["php-fpm"]
