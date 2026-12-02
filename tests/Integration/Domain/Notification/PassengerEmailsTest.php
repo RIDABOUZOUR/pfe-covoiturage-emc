@@ -79,9 +79,10 @@ final class PassengerEmailsTest extends KernelTestCase
         self::assertStringContainsString("Montant : 200,00\u{00A0}DH", $text);
         self::assertStringContainsString('Conducteur : Youssef, +212612345678', $text);
         self::assertStringContainsString('Véhicule : Dacia Logan, gris, 12345-A-6', $text);
-        self::assertStringContainsString('http://localhost/reservations/'.$booking->getReference(), $text);
+        // Pas de requête web ici, comme pour app:demo:load : le lien suit DEFAULT_URI, port compris (.env.test).
+        self::assertStringContainsString('http://covoiturage.test:8080/reservations/'.$booking->getReference(), $text);
         $html = (string) $email->getHtmlBody();
-        self::assertStringContainsString('href="http://localhost/reservations/'.$booking->getReference().'"', $html);
+        self::assertStringContainsString('href="http://covoiturage.test:8080/reservations/'.$booking->getReference().'"', $html);
         self::assertStringContainsString('12345-A-6', $html);
     }
 

@@ -34,6 +34,8 @@ services:
       # Les vraies variables d'environnement l'emportent sur les fichiers .env.
       DATABASE_URL: "mysql://app:app@db:3306/covoiturage?serverVersion=8.4&charset=utf8mb4"
       MAILER_DSN: "smtp://mailpit:1025"
+      # US-31 : liens absolus des emails produits hors requête web (port publié par « web »).
+      DEFAULT_URI: "http://127.0.0.1:8080"
     volumes:
       - ./:/var/www/app:z
     depends_on:
@@ -52,6 +54,8 @@ services:
     environment:
       DATABASE_URL: "mysql://app:app@db:3306/covoiturage?serverVersion=8.4&charset=utf8mb4"
       MAILER_DSN: "smtp://mailpit:1025"
+      # US-31 : liens absolus des emails produits hors requête web (port publié par « web »).
+      DEFAULT_URI: "http://127.0.0.1:8080"
     volumes:
       - ./:/var/www/app:z
     depends_on:
