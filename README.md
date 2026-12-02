@@ -34,6 +34,27 @@ Un conducteur publie un trajet avec des étapes, par exemple Agadir → Essaouir
 
 Toutes les user stories de [docs/PLAN.md](docs/PLAN.md) sont faites.
 
+## Niveaux atteints
+
+Les 5 niveaux du sujet sont atteints.
+
+| Niveau | Ce qui le montre |
+|---|---|
+| **1. Modéliser** | Modèle étapes et tronçons ([docs/MODELE.md](docs/MODELE.md)), 16 migrations Doctrine, données de démonstration réalistes (`app:demo:load` : 18 villes, 4 comptes, 6 trajets à étapes, 5 réservations), back-office EasyAdmin |
+| **2. Faire respecter les règles** | Places justes par portion, aucune surréservation (verrou `PESSIMISTIC_WRITE`, `CHECK` MySQL, clé d'idempotence, test de concurrence à 10 processus), annulation conducteur à 100 % et passager selon le délai, avis seulement après un trajet effectué, cycles de vie `symfony/workflow`. 578 tests PHPUnit, PHPStan niveau 6 |
+| **3. En faire un produit** | Un compte à la fois passager et conducteur, recherche par départ, arrivée et date, réservation et paiement simulé, espace conducteur (trajets, passagers, historique), profils avec notes et avis, emails et factures PDF |
+| **4. S'ouvrir au monde** | Nominatim pour localiser les villes, OSRM pour le prix suggéré selon la distance routière, carte Leaflet et OpenStreetMap. Cache, une demande par seconde au plus, `User-Agent` identifié, attribution OSM. L'application continue de fonctionner quand ces services tombent (US-30) |
+| **5. Livrer** | `docker compose up -d --build` installe et lance tout (migrations et démo comprises), [INSTALL.md](INSTALL.md), installation testée sur un clone propre |
+
+## Ce qui reste à faire
+
+- **Versement au conducteur** : la plateforme encaisse (paiement simulé) mais ne reverse rien au conducteur. Il n'y a ni commission, ni facture de versement. La facturation est volontairement limitée au passager (US-32).
+- **Vrai paiement** : `FakePaymentGateway` simule la banque. Un prestataire réel (CMI, Stripe…) se brancherait derrière l'interface `PaymentGateway`.
+- **Comptes** : pas de mot de passe oublié, ni de vérification de l'adresse email.
+- **Notifications** : seul le passager reçoit des emails. Le conducteur n'est pas prévenu d'une nouvelle réservation ou d'une annulation.
+- **Conteneur** : 2 tests échouent dans l'image Alpine, à cause de données de fuseaux horaires ICU plus anciennes (voir [INSTALL.md](INSTALL.md#4-lancer-les-tests)). Une image Debian ou une ICU à jour corrigerait ce point.
+- **Production** : l'image Docker est une image de développement (`APP_ENV=dev`, code monté en volume). Une image de production compilerait les assets (`asset-map:compile`) et utiliserait `composer install --no-dev`.
+
 ## Stack
 
 - Symfony 7.4, PHP 8.5, MySQL 8.4, Doctrine ORM et migrations
