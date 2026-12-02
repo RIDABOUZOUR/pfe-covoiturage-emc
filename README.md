@@ -96,11 +96,12 @@ docker compose exec php php bin/console app:trips:route   # facultatif : tracés
 
 http://127.0.0.1:8080
 
-Les données de démonstration contiennent les villes de la région et trois conducteurs avec leurs trajets à venir. Tous ont le mot de passe `demo-covoiturage` :
+Les données de démonstration contiennent les villes de la région, trois conducteurs avec leurs trajets à venir et une passagère. Tous ont le mot de passe `demo-covoiturage` :
 
-- `youssef.alaoui@example.test`
-- `salma.bennani@example.test`
-- `karim.idrissi@example.test`
+- `youssef.alaoui@example.test` (conducteur)
+- `salma.bennani@example.test` (conductrice)
+- `karim.idrissi@example.test` (conducteur)
+- `nadia.chraibi@example.test` : passagère seule, sans véhicule. On ne devient conducteur qu'en enregistrant son premier véhicule (US-03).
 
 Ces adresses sont fictives (le domaine `example.test` est réservé) et les numéros de téléphone aussi.
 
@@ -109,7 +110,7 @@ Pour essayer :
 2. Connectez-vous comme Salma, choisissez la portion et le nombre de places, puis « Réserver ». Payez avec la carte de test **4242 4242 4242 4242** (expiration future, CVC quelconque à 3 chiffres) : la réservation reçoit une référence `CV-…`. Une carte se terminant par **0002** (par exemple 4000 0000 0000 0002) est refusée, et rien n'est réservé.
 3. Connectez-vous comme Youssef, puis ouvrez **Mes trajets** pour publier, modifier ou annuler un trajet, et voir vos passagers.
 
-Les données de démonstration contiennent déjà trois réservations entre ces comptes.
+Les données de démonstration contiennent déjà cinq réservations entre ces comptes, dont deux de Nadia.
 
 Pour le **back-office**, il faut un compte administrateur. Donnez ce rôle à un compte existant, par exemple un compte que vous venez de créer avec « Créer un compte » :
 
@@ -158,7 +159,7 @@ php bin/phpunit
 
 Clôture des trajets terminés (US-23) et emails aux passagers (US-31) : ils passent par le service `worker` de Docker Compose. En local, lancez le worker en arrière-plan avec `symfony run -d php bin/console messenger:consume async scheduler_default` ; les emails arrivent alors dans Mailpit (http://127.0.0.1:8025). On peut aussi clôturer à la main avec `php bin/console app:trips:complete`. Un email qui a échoué (serveur d'emails en panne) se relance avec `php bin/console messenger:failed:retry`.
 
-Factures (US-32) : chaque paiement donne une facture (`FA-2026-000001`), chaque remboursement un avoir (`AV-…`). Le passager les télécharge depuis sa réservation, et l'administrateur les retrouve dans le back-office (menu Factures). Les réservations de démonstration n'en ont pas : `php bin/console app:invoices:issue` les émet (`--dry-run` pour voir combien). L'émetteur affiché (`app.company` dans `config/services.yaml`) est fictif.
+Factures (US-32) : chaque paiement donne une facture (`FA-2026-000001`), chaque remboursement un avoir (`AV-…`). Le passager les télécharge depuis sa réservation, et l'administrateur les retrouve dans le back-office (menu Factures). Les réservations de démonstration chargées avant US-32 n'en ont pas : `php bin/console app:invoices:issue` les émet (`--dry-run` pour voir combien). L'émetteur affiché (`app.company` dans `config/services.yaml`) est fictif.
 
 Localisation des villes (US-27) : le bouton « Localiser » du back-office interroge Nominatim (OpenStreetMap). L'application s'identifie par la variable `NOMINATIM_USER_AGENT` ; pour un déploiement réel, mettez-y le nom de l'application et un contact, dans `.env.local`. Les réponses sont conservées dans la table `geocode_cache`, et les tests n'appellent jamais Nominatim.
 

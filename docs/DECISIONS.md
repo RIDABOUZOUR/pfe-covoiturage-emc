@@ -90,6 +90,7 @@ Les plus récentes en bas.
 - **Pourquoi** : il n'y a qu'une seule source de vérité. Un rôle stocké devrait être retiré à la suppression du dernier véhicule (US-07), et pourrait se désynchroniser.
 - **Usage** : `is_granted('IS_DRIVER')` dans Twig et dans les contrôleurs. Il servira pour publier un trajet (US-08).
 - **Coût** : une requête `SELECT 1 … LIMIT 1` par vérification, ce qui est négligeable.
+- **Démo (2 décembre)** : les trois comptes de démonstration ont chacun un véhicule, donc tous apparaissaient conducteurs. Ajout de Nadia Chraibi, passagère sans véhicule avec deux réservations, pour montrer les deux statuts.
 
 ### Découpage US-03 / US-07
 - **US-03** livre la création d'un véhicule, avec les règles de création d'US-07 : immatriculation unique, de 1 à 8 places passagers.
