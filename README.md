@@ -42,86 +42,24 @@ Toutes les user stories de [docs/PLAN.md](docs/PLAN.md) sont faites.
 - PHPUnit, Foundry, PHPStan niveau 6, PHP-CS-Fixer
 - Docker Compose : MySQL, Mailpit, PHP-FPM et nginx
 
-## Lancer le projet avec Docker Compose
+## Lancer le projet
 
-### Prérequis
-
-- Docker et Docker Compose v2 (`docker compose version`)
-- Git
-- Les ports **8080** (application), **3307** (MySQL) et **8025** (Mailpit) libres sur la machine
-
-### 1. Récupérer le code et créer le fichier `.env`
+Une seule commande installe et lance l'application complète : PHP-FPM et Symfony, nginx, MySQL, Mailpit, avec les migrations et les données de démonstration.
 
 ```bash
 git clone https://github.com/RIDABOUZOUR/pfe-covoiturage-emc.git
 cd pfe-covoiturage-emc
-cp .env.example .env
-```
-
-Dans `.env`, renseignez `APP_SECRET`, laissé vide dans le modèle. Générez une valeur avec :
-
-```bash
-openssl rand -hex 16
-```
-
-Le fichier `.env` n'est jamais commité. `.env.example` sert de modèle et ne contient que des identifiants de développement.
-
-### 2. Démarrer les conteneurs
-
-```bash
 docker compose up -d --build
 ```
 
-| Service | Rôle | Adresse |
-|---|---|---|
-| `web` | nginx | http://127.0.0.1:8080 |
-| `php` | PHP-FPM 8.5 et Composer | interne |
-| `db` | MySQL 8.4 (bases `covoiturage` et `covoiturage_test`) | 127.0.0.1:3307 |
-| `mailpit` | boîte mail de test | http://127.0.0.1:8025 |
-| `worker` | Messenger : clôture des trajets terminés toutes les 5 minutes (US-23) et envoi des emails aux passagers (US-31) | interne |
+Ensuite, ouvrez http://127.0.0.1:8080. Les comptes de démonstration ont tous le mot de passe `demo-covoiturage` :
 
-Dans les conteneurs `php` et `worker`, `DATABASE_URL` et `MAILER_DSN` pointent déjà vers `db` et `mailpit`, et `DEFAULT_URI` vers http://127.0.0.1:8080 (liens des emails) : il n'y a rien à modifier dans `.env` pour ça.
+- `youssef.alaoui@example.test`, `salma.bennani@example.test` et `karim.idrissi@example.test` : conducteurs ;
+- `nadia.chraibi@example.test` : passagère seule.
 
-### 3. Installer les dépendances, créer le schéma, charger les données de démonstration
+Les emails arrivent dans Mailpit (http://127.0.0.1:8025).
 
-```bash
-docker compose exec php composer install
-docker compose exec php php bin/console doctrine:migrations:migrate -n
-docker compose exec php php bin/console app:demo:load
-docker compose exec php php bin/console app:trips:route   # facultatif : tracés routiers des cartes (US-29)
-```
-
-`composer install` installe aussi les assets JavaScript (`importmap:install`). Vous pouvez relancer `app:demo:load` sans risque : la commande ne crée pas de doublons.
-
-### 4. Ouvrir l'application
-
-http://127.0.0.1:8080
-
-Les données de démonstration contiennent les villes de la région, trois conducteurs avec leurs trajets à venir et une passagère. Tous ont le mot de passe `demo-covoiturage` :
-
-- `youssef.alaoui@example.test` (conducteur)
-- `salma.bennani@example.test` (conductrice)
-- `karim.idrissi@example.test` (conducteur)
-- `nadia.chraibi@example.test` : passagère seule, sans véhicule. On ne devient conducteur qu'en enregistrant son premier véhicule (US-03).
-
-Ces adresses sont fictives (le domaine `example.test` est réservé) et les numéros de téléphone aussi.
-
-Pour essayer :
-1. Sur l'accueil, cherchez **Essaouira → Casablanca** à la date du premier trajet de Youssef, puis cliquez sur « Voir le trajet ». La portion coûte 265,00 DH par place.
-2. Connectez-vous comme Salma, choisissez la portion et le nombre de places, puis « Réserver ». Payez avec la carte de test **4242 4242 4242 4242** (expiration future, CVC quelconque à 3 chiffres) : la réservation reçoit une référence `CV-…`. Une carte se terminant par **0002** (par exemple 4000 0000 0000 0002) est refusée, et rien n'est réservé.
-3. Connectez-vous comme Youssef, puis ouvrez **Mes trajets** pour publier, modifier ou annuler un trajet, et voir vos passagers.
-4. Connectez-vous comme Nadia : l'accueil indique « Vous êtes passager », sans badge Conducteur, et le menu propose « Devenir conducteur ». Ses réservations sont dans **Mes réservations**, avec leur facture PDF.
-5. Ouvrez Mailpit (http://127.0.0.1:8025) pour lire les emails envoyés aux passagers, avec la facture en pièce jointe.
-
-Les données de démonstration contiennent déjà cinq réservations entre ces comptes, dont deux de Nadia.
-
-Pour le **back-office**, il faut un compte administrateur. Donnez ce rôle à un compte existant, par exemple un compte que vous venez de créer avec « Créer un compte » :
-
-```bash
-docker compose exec php php bin/console app:user:promote votre.email@example.test
-```
-
-Le lien « Back-office » apparaît alors dans le menu, vers http://127.0.0.1:8080/admin.
+Le guide pas à pas se trouve dans **[INSTALL.md](INSTALL.md)** : prérequis, comptes, parcours de démonstration, compte administrateur, tests et dépannage.
 
 ## Lancer les tests
 
@@ -176,16 +114,7 @@ Sans service de carte (US-30) : si OSRM ne répond pas, la distance est estimée
 
 ## Dépannage
 
-- **Port déjà utilisé** : MySQL est publié sur le port 3307, parce que le 3306 est souvent pris par un MySQL local. Si 8080, 3307 ou 8025 est occupé, changez le port à gauche des `:` dans un fichier `compose.override.yaml`, que Docker Compose lit automatiquement.
-- **Fichiers appartenant à `root` (Linux)** : les commandes lancées avec `docker compose exec php …` tournent en `root`. Les fichiers créés dans le dossier du projet (`vendor/`, `var/`, `.phpunit.cache/`) lui appartiennent alors. Si vous repassez ensuite au développement local, rendez-les à votre utilisateur :
-  ```bash
-  sudo chown -R "$(id -u):$(id -g)" vendor var assets/vendor public/bundles .phpunit.cache
-  ```
-- **SELinux (Fedora)** : les volumes sont montés avec l'option `:z` dans `compose.yaml`. Il n'y a rien à faire.
-- **Repartir de zéro** : la commande suivante supprime les conteneurs et la base de données. Reprenez ensuite à l'étape 2.
-  ```bash
-  docker compose down -v
-  ```
+Voir [INSTALL.md](INSTALL.md#6-dépannage).
 
 ## Organisation du code
 
