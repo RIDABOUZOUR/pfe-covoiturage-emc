@@ -6,14 +6,15 @@ Un conducteur publie un trajet avec des étapes, par exemple Agadir → Essaouir
 
 - Spécifications métier (user stories US-01 à US-32) : [docs/PLAN.md](docs/PLAN.md)
 - Décisions et hypothèses prises en cours de route : [docs/DECISIONS.md](docs/DECISIONS.md)
-- Énoncé : [docs/enonce/](docs/enonce/) ; diagrammes draw.io : [docs/diagrams/](docs/diagrams/)
+- Énoncé : [docs/enonce/](docs/enonce/)
+- Diagrammes draw.io, à jour avec le code : [docs/diagrams/](docs/diagrams/). Ils couvrent les cas d'utilisation, les classes du domaine, les services, le modèle de données, les états du trajet et de la réservation, et la séquence d'une réservation sans surréservation.
 
 ## Ce qui fonctionne aujourd'hui
 
 | Domaine | User stories |
 |---|---|
 | Comptes : inscription, connexion, contrôle d'accès | US-01 à US-04 |
-| Back-office EasyAdmin : villes, utilisateurs, véhicules, trajets | US-05, US-06 |
+| Back-office EasyAdmin : villes, utilisateurs, véhicules, trajets, réservations, factures, avis | US-05, US-06 |
 | Véhicules : devenir conducteur, modifier, supprimer ou archiver | US-07 |
 | Trajets : publier avec étapes, prix par tronçon, espace conducteur, modifier, annuler | US-08 à US-12 |
 | Passagers : rechercher un trajet, consulter sa fiche et le prix d'une portion | US-13, US-14 |
@@ -77,9 +78,9 @@ docker compose up -d --build
 | `php` | PHP-FPM 8.5 et Composer | interne |
 | `db` | MySQL 8.4 (bases `covoiturage` et `covoiturage_test`) | 127.0.0.1:3307 |
 | `mailpit` | boîte mail de test | http://127.0.0.1:8025 |
-| `worker` | tâches récurrentes du Scheduler : clôture des trajets terminés toutes les 5 minutes (US-23) | interne |
+| `worker` | Messenger : clôture des trajets terminés toutes les 5 minutes (US-23) et envoi des emails aux passagers (US-31) | interne |
 
-Dans le conteneur `php`, `DATABASE_URL` et `MAILER_DSN` pointent déjà vers `db` et `mailpit` : il n'y a rien à modifier dans `.env` pour ça.
+Dans les conteneurs `php` et `worker`, `DATABASE_URL` et `MAILER_DSN` pointent déjà vers `db` et `mailpit`, et `DEFAULT_URI` vers http://127.0.0.1:8080 (liens des emails) : il n'y a rien à modifier dans `.env` pour ça.
 
 ### 3. Installer les dépendances, créer le schéma, charger les données de démonstration
 
@@ -109,6 +110,8 @@ Pour essayer :
 1. Sur l'accueil, cherchez **Essaouira → Casablanca** à la date du premier trajet de Youssef, puis cliquez sur « Voir le trajet ». La portion coûte 265,00 DH par place.
 2. Connectez-vous comme Salma, choisissez la portion et le nombre de places, puis « Réserver ». Payez avec la carte de test **4242 4242 4242 4242** (expiration future, CVC quelconque à 3 chiffres) : la réservation reçoit une référence `CV-…`. Une carte se terminant par **0002** (par exemple 4000 0000 0000 0002) est refusée, et rien n'est réservé.
 3. Connectez-vous comme Youssef, puis ouvrez **Mes trajets** pour publier, modifier ou annuler un trajet, et voir vos passagers.
+4. Connectez-vous comme Nadia : l'accueil indique « Vous êtes passager », sans badge Conducteur, et le menu propose « Devenir conducteur ». Ses réservations sont dans **Mes réservations**, avec leur facture PDF.
+5. Ouvrez Mailpit (http://127.0.0.1:8025) pour lire les emails envoyés aux passagers, avec la facture en pièce jointe.
 
 Les données de démonstration contiennent déjà cinq réservations entre ces comptes, dont deux de Nadia.
 
@@ -157,7 +160,7 @@ symfony serve                 # http://127.0.0.1:8000
 php bin/phpunit
 ```
 
-Clôture des trajets terminés (US-23) et emails aux passagers (US-31) : ils passent par le service `worker` de Docker Compose. En local, lancez le worker en arrière-plan avec `symfony run -d php bin/console messenger:consume async scheduler_default` ; les emails arrivent alors dans Mailpit (http://127.0.0.1:8025). On peut aussi clôturer à la main avec `php bin/console app:trips:complete`. Un email qui a échoué (serveur d'emails en panne) se relance avec `php bin/console messenger:failed:retry`. Le lien « Voir ma réservation » d'un email créé hors d'une page web (par exemple par `app:demo:load`) part de `DEFAULT_URI`, qui vaut `http://127.0.0.1:8080` ; avec `symfony serve`, mettez `DEFAULT_URI=http://127.0.0.1:8123` dans `.env.local`.
+Clôture des trajets terminés (US-23) et emails aux passagers (US-31) : ils passent par le service `worker` de Docker Compose. En local, lancez le worker en arrière-plan avec `symfony run -d php bin/console messenger:consume async scheduler_default` ; les emails arrivent alors dans Mailpit (http://127.0.0.1:8025). On peut aussi clôturer à la main avec `php bin/console app:trips:complete`. Un email qui a échoué (serveur d'emails en panne) se relance avec `php bin/console messenger:failed:retry`. Le lien « Voir ma réservation » d'un email créé hors d'une page web (par exemple par `app:demo:load`) part de `DEFAULT_URI`, qui vaut `http://127.0.0.1:8080` ; avec `symfony serve`, mettez dans `.env.local` l'adresse qu'il affiche, par exemple `DEFAULT_URI=http://127.0.0.1:8000`.
 
 Factures (US-32) : chaque paiement donne une facture (`FA-2026-000001`), chaque remboursement un avoir (`AV-…`). Le passager les télécharge depuis sa réservation, et l'administrateur les retrouve dans le back-office (menu Factures). Les réservations de démonstration chargées avant US-32 n'en ont pas : `php bin/console app:invoices:issue` les émet (`--dry-run` pour voir combien). L'émetteur affiché (`app.company` dans `config/services.yaml`) est fictif.
 
@@ -188,14 +191,19 @@ Sans service de carte (US-30) : si OSRM ne répond pas, la distance est estimée
 
 ```
 src/
-  Domain/        logique métier par domaine (Account, Fleet, Geography, Trip, Money) : services, DTO, exceptions
+  Domain/        logique métier par domaine : services, DTO, exceptions, événements
+                 (Account, Fleet, Geography, Trip, Booking, Payment, Review, Routing, Notification, Invoicing, Money)
+  Infrastructure/ clients HTTP avec cache : Nominatim (Geocoding) et OSRM (Routing)
   Entity/        entités Doctrine
   Repository/    requêtes Doctrine
   Controller/    contrôleurs fins, qui délèguent au domaine ; Admin/ pour EasyAdmin
   Form/          formulaires Symfony
-  Security/      voters (droits sur les véhicules et les trajets)
-  Twig/          filtres et fonctions d'affichage (prix en DH, statut d'un trajet)
-templates/       vues Twig
+  Security/      voters : conducteur, véhicules, trajets, réservations, factures
+  Twig/          filtres et fonctions d'affichage (prix en DH, statut d'un trajet ou d'une réservation)
+  Command/       commandes app:* (données de démo, clôture, itinéraires, factures, administrateur)
+  Scheduler/     tâches récurrentes (clôture des trajets terminés)
+  Demo/          données de démonstration
+templates/       vues Twig, emails (email/) et factures PDF (invoice/)
 assets/          contrôleurs Stimulus
 migrations/      migrations Doctrine
 tests/           Unit/, Integration/, Functional/
